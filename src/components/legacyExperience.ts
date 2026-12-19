@@ -128,7 +128,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   const { signal } = listeners;
   const select = <T extends Element>(selector: string) => required<T>(root, selector);
   const optional = <T extends Element>(selector: string) => root.querySelector<T>(selector);
-  optional<HTMLFormElement>("#fm")?.remove();
   optional<HTMLDialogElement>("#dlg")?.remove();
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let speechTimer: ReturnType<typeof setTimeout> | undefined;
@@ -239,25 +238,72 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   };
   const openAppTab = (name: string) => {
     setTab(name);
-    appSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const alreadyOpen = root.classList.contains("workspace-open");
+    root.classList.add("workspace-open");
+    const nextHash = `#${name}`;
+    if (window.location.hash !== nextHash) {
+      window.history[alreadyOpen ? "replaceState" : "pushState"]({ katokitoFeature: name }, "", nextHash);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const closeAppPage = () => {
+    root.classList.remove("workspace-open");
+    if (["#tanyo", "#latihan", "#bedah"].includes(window.location.hash)) {
+      window.history.replaceState({}, "", "#top");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const revealResult = (element: HTMLElement) => {
     window.requestAnimationFrame(() => element.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
+  const katoNav = optional<HTMLAnchorElement>(".hd nav a");
+  if (katoNav) {
+    katoNav.textContent = "Kato Nan Ampek";
+    katoNav.href = "#kato";
+    katoNav.addEventListener("click", (event) => {
+      if (!root.classList.contains("workspace-open")) return;
+      event.preventDefault();
+      root.classList.remove("workspace-open");
+      window.history.pushState({}, "", "#kato");
+      window.requestAnimationFrame(() => select<HTMLElement>("#kato").scrollIntoView({ behavior: "smooth" }));
+    }, { signal });
+  }
   root.querySelectorAll<HTMLAnchorElement>(".hd nav a").forEach((link) => {
     const label = link.textContent?.trim().toLowerCase();
     const mode = label?.includes("latihan") ? "latihan" : label?.includes("bedah") ? "bedah" : label?.includes("tanyo") ? "tanyo" : null;
     if (!mode) return;
     link.dataset.mode = mode;
-    link.href = "#app";
+    link.href = `#${mode}`;
     link.setAttribute("role", "tab");
     link.setAttribute("aria-selected", String(mode === "tanyo"));
     link.classList.toggle("on", mode === "tanyo");
     link.addEventListener("click", (event) => {
       event.preventDefault();
       openAppTab(mode);
+      const field = mode === "tanyo" ? "#tanyoSituasi" : mode === "latihan" ? "#latihInput" : "#bedahInput";
+      window.setTimeout(() => optional<HTMLElement>(field)?.focus({ preventScroll: true }), 250);
     }, { signal });
   });
+  optional<HTMLAnchorElement>(".hd .lg")?.addEventListener("click", (event) => {
+    if (!root.classList.contains("workspace-open")) return;
+    event.preventDefault();
+    closeAppPage();
+  }, { signal });
+  window.addEventListener("popstate", () => {
+    const mode = window.location.hash.slice(1);
+    if (mode === "tanyo" || mode === "latihan" || mode === "bedah") {
+      setTab(mode);
+      root.classList.add("workspace-open");
+    } else {
+      root.classList.remove("workspace-open");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, { signal });
+  const initialMode = window.location.hash.slice(1);
+  if (initialMode === "tanyo" || initialMode === "latihan" || initialMode === "bedah") {
+    setTab(initialMode);
+    root.classList.add("workspace-open");
+  }
   optional<HTMLAnchorElement>("#go")?.addEventListener("click", (event) => {
     event.preventDefault();
     openAppTab("tanyo");
@@ -271,7 +317,12 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
           <small>${escapeHtml(item.arti || "")}</small>
           <button type="button" data-del="${index}">Hapus</button>
         </div>`).join("")
-      : '<p class="app-note">Belum ada simpanan.</p>';
+      : `<div class="saku-empty">
+          <span aria-hidden="true">✦</span>
+          <b>Saku Adatmu masih kosong</b>
+          <p>Simpan kalimat atau kosakata dari hasil Tanyo Momen, Latihan, dan Bedah Pituah agar mudah ditemukan lagi.</p>
+          <button type="button" class="btn" data-start-tanyo>Mulai dari Tanyo Momen</button>
+        </div>`;
 
     const counts = Object.fromEntries(KATO_NAMES.map((name) => [name, 0])) as Record<string, number>;
     saved.forEach((item) => {
@@ -313,6 +364,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
 
   const renderTanyo = (result: TanyoResult) => {
     const output = select<HTMLElement>("#tanyoResult");
+    output.setAttribute("aria-live", "polite");
     const vocabulary = result.kosakata_kunci || [];
     output.innerHTML = `<div class="res-card">
       <span class="badge">${escapeHtml(result.target_kato)}</span>
@@ -371,6 +423,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   };
   const renderBedah = (result: BedahResult) => {
     const output = select<HTMLElement>("#bedahResult");
+    output.setAttribute("aria-live", "polite");
     output.innerHTML = `<div class="res-card">
       <span class="badge">${escapeHtml(result.status_kurasi || "Hasil kurasi")}</span>
       <h4>${escapeHtml(result.ungkapan_asli)}</h4>
@@ -544,19 +597,54 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   }, { signal });
   select<HTMLElement>("#wm").innerHTML = Array.from("Kato").map((letter) => `<s>${letter}</s>`).join("")
     + "<i>" + Array.from("Kito").map((letter) => `<s>${letter}</s>`).join("") + "</i>";
-  select<HTMLElement>("#scenarios").innerHTML = SCENARIOS.map((scenario, index) =>
-    `<button type="button" data-scenario="${index}">${escapeHtml(scenario.title)}</button>`
-  ).join("");
+  const scenarioList = select<HTMLElement>("#scenarios");
+  select<HTMLElement>("#pane-latihan .lead").textContent =
+    "Pilih skenario, lalu jawab dengan suara atau teks. Tiap latihan punya fokus dan jumlah giliran berbeda; hasil Raso jo Pareso muncul setelah jawaban dinilai.";
+  scenarioList.classList.add("scenario-list");
+  scenarioList.setAttribute("aria-label", "Pilih skenario latihan");
+  scenarioList.innerHTML = SCENARIOS.map((scenario, index) => `
+    <button type="button" class="scenario-card" data-scenario="${index}" aria-pressed="false">
+      <span class="scenario-icon" aria-hidden="true">${escapeHtml(scenario.icon)}</span>
+      <span class="scenario-copy"><b>${escapeHtml(scenario.title)}</b><small>${escapeHtml(scenario.subtitle)}</small></span>
+      <span class="scenario-level">${escapeHtml(scenario.tingkat)}</span>
+    </button>
+  `).join("");
+  const practiceProgress = document.createElement("section");
+  optional<HTMLElement>("#practiceProgress")?.remove();
+  practiceProgress.id = "practiceProgress";
+  practiceProgress.className = "practice-progress";
+  practiceProgress.setAttribute("aria-live", "polite");
+  practiceProgress.setAttribute("aria-atomic", "true");
+  scenarioList.after(practiceProgress);
+  const practiceHint = document.createElement("div");
+  optional<HTMLElement>("#practiceHint")?.remove();
+  practiceHint.id = "practiceHint";
+  practiceHint.className = "practice-hint";
+  practiceHint.hidden = true;
+  select<HTMLElement>("#latihInput").parentElement?.append(practiceHint);
 
   root.querySelectorAll<HTMLButtonElement>(".app-tabs button").forEach((button) => {
     button.addEventListener("click", () => setTab(button.dataset.pane || "tanyo"), { signal });
   });
-  root.querySelectorAll<HTMLButtonElement>("#chips [data-chip]").forEach((button) => {
+  const tanyoChips = select<HTMLElement>("#chips");
+  tanyoChips.querySelectorAll<HTMLButtonElement>("[data-chip]").forEach((button) => {
+    button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => {
       select<HTMLInputElement>("#tanyoSituasi").value = button.dataset.chip || "";
+      tanyoChips.querySelectorAll<HTMLButtonElement>("[data-chip]").forEach((chip) => {
+        const selected = chip === button;
+        chip.classList.toggle("is-selected", selected);
+        chip.setAttribute("aria-pressed", String(selected));
+      });
       select<HTMLInputElement>("#tanyoSituasi").focus();
     }, { signal });
   });
+  select<HTMLInputElement>("#tanyoSituasi").addEventListener("input", () => {
+    tanyoChips.querySelectorAll<HTMLButtonElement>("[data-chip]").forEach((chip) => {
+      chip.classList.remove("is-selected");
+      chip.setAttribute("aria-pressed", "false");
+    });
+  }, { signal });
 
   const tanyoForm = select<HTMLFormElement>("#tanyoForm");
   tanyoForm.addEventListener("submit", async (event) => {
@@ -585,7 +673,62 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   let trainingText = "";
   const chat = select<HTMLElement>("#chat");
   const evalResult = select<HTMLElement>("#evalResult");
-  select<HTMLElement>("#scenarios").addEventListener("click", (event) => {
+  const practiceInput = select<HTMLTextAreaElement>("#latihInput");
+  const practiceSend = select<HTMLButtonElement>("#latihKirim");
+  const practiceMic = select<HTMLButtonElement>("#micBtn");
+  let practiceBusy = false;
+  chat.setAttribute("aria-live", "polite");
+  evalResult.setAttribute("aria-live", "polite");
+  chat.innerHTML = `<div class="practice-empty">
+    <span aria-hidden="true">01</span>
+    <div><b>Pilih skenario untuk mulai</b><p>Setiap skenario punya tujuan dan jumlah giliran sendiri. Jawab dengan teks atau suara.</p></div>
+  </div>`;
+  const updatePracticeProgress = () => {
+    if (!activeScenario) {
+      practiceProgress.innerHTML = `<div class="practice-progress-top"><b>Alur latihan</b><span>Belum dimulai</span></div>
+        <p>Pilih satu skenario di atas untuk melihat fokus belajar dan progres giliran.</p>`;
+      practiceHint.hidden = true;
+      return;
+    }
+    const complete = turns >= activeScenario.maxTurns;
+    practiceProgress.innerHTML = `<div class="practice-progress-top">
+        <b>${escapeHtml(activeScenario.title)}</b>
+        <span>${complete ? "Selesai" : `Giliran ${turns} dari ${activeScenario.maxTurns}`}</span>
+      </div>
+      <div class="practice-steps" aria-label="${turns} dari ${activeScenario.maxTurns} giliran selesai">
+        ${Array.from({ length: activeScenario.maxTurns }, (_, index) =>
+          `<span class="${index < turns ? "is-done" : index === turns && !complete ? "is-current" : ""}"></span>`
+        ).join("")}
+      </div>
+      <p>${complete ? "Bagus, skenario ini selesai. Pilih skenario lain untuk mencoba konteks berbeda." : escapeHtml(activeScenario.tujuanBelajar)}</p>`;
+    practiceHint.hidden = complete;
+    if (!complete) {
+      practiceHint.innerHTML = `<span>Butuh inspirasi? Pilih contoh untuk mengisi jawaban.</span>
+        <div class="practice-hint-options">${activeScenario.suggestedResponses.map((response, index) =>
+          `<button type="button" data-practice-example="${index}">${escapeHtml(response)}</button>`
+        ).join("")}</div>`;
+    }
+  };
+  const updatePracticeControls = () => {
+    const canAnswer = Boolean(activeScenario) && turns < (activeScenario?.maxTurns || 0) && !practiceBusy;
+    practiceInput.disabled = !canAnswer;
+    practiceInput.placeholder = !activeScenario
+      ? "Pilih skenario terlebih dahulu..."
+      : turns >= activeScenario.maxTurns
+        ? "Skenario selesai. Pilih skenario lain untuk lanjut."
+        : "Tulis jawabanmu dalam bahasa Minang...";
+    practiceSend.disabled = !canAnswer;
+    practiceSend.textContent = practiceBusy ? "Menilai..." : !activeScenario ? "Pilih skenario" : turns >= activeScenario.maxTurns ? "Latihan selesai" : "Kirim jawaban";
+    practiceMic.disabled = !canAnswer;
+    scenarioList.querySelectorAll<HTMLButtonElement>("[data-scenario]").forEach((button) => {
+      button.disabled = practiceBusy;
+    });
+  };
+  const renderPracticeState = () => {
+    updatePracticeProgress();
+    updatePracticeControls();
+  };
+  scenarioList.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
     const button = target.closest<HTMLButtonElement>("[data-scenario]");
@@ -593,42 +736,71 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     activeScenario = SCENARIOS[Number(button.dataset.scenario)] || null;
     turns = 0;
     if (!activeScenario) return;
-    chat.innerHTML = `<div class="turn karakter"><small>${escapeHtml(activeScenario.lawanBicara)}</small><p>${escapeHtml(activeScenario.openingLine)}</p></div>`;
+    scenarioList.querySelectorAll<HTMLButtonElement>("[data-scenario]").forEach((option) => {
+      const selected = option === button;
+      option.classList.toggle("is-selected", selected);
+      option.setAttribute("aria-pressed", String(selected));
+    });
+    chat.innerHTML = `<div class="practice-context">
+        <div class="practice-context-meta"><span class="badge">${escapeHtml(activeScenario.tingkat)}</span><span>${activeScenario.maxTurns} giliran</span></div>
+        <h4>${escapeHtml(activeScenario.title)}</h4>
+        <p>${escapeHtml(activeScenario.situasi)}</p>
+        <p class="practice-focus"><b>Fokus belajar</b>${escapeHtml(activeScenario.tujuanBelajar)}</p>
+      </div>
+      <div class="turn karakter"><small>${escapeHtml(activeScenario.lawanBicara)}</small>
+        <p>${escapeHtml(activeScenario.openingLine)}</p>
+        <small class="turn-translation">${escapeHtml(activeScenario.openingTranslation)}</small>
+      </div>`;
     evalResult.innerHTML = "";
-    select<HTMLTextAreaElement>("#latihInput").focus();
+    practiceInput.value = "";
+    renderPracticeState();
+    practiceInput.focus();
   }, { signal });
+  practiceHint.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest<HTMLButtonElement>("[data-practice-example]");
+    if (!button || !activeScenario) return;
+    practiceInput.value = activeScenario.suggestedResponses[Number(button.dataset.practiceExample)] || "";
+    practiceInput.focus();
+  }, { signal });
+  renderPracticeState();
 
   const sendPractice = async (override?: string) => {
-    const input = select<HTMLTextAreaElement>("#latihInput");
-    const text = (override ?? input.value).trim();
+    const text = (override ?? practiceInput.value).trim();
     if (!text || !activeScenario || turns >= activeScenario.maxTurns) {
       if (!activeScenario) toast("Pilih skenario terlebih dahulu.");
       return;
     }
-    turns += 1;
+    const scenario = activeScenario;
+    const turnNumber = turns + 1;
     trainingText = text;
-    input.value = "";
-    select<HTMLButtonElement>("#latihKirim").disabled = true;
+    practiceInput.value = "";
+    practiceBusy = true;
+    updatePracticeControls();
     try {
       const result = await withProcess("latihan", () => postJson<Evaluation>("/api/evaluate", {
         pesan: text,
-        target: activeScenario.targetKato,
-        lawanBicara: activeScenario.lawanBicara,
-        situasi: activeScenario.situasi,
-        persona: activeScenario.characterPersona,
-        contohJawabanBaik: activeScenario.suggestedResponses[0],
-        contohBalasanBaik: activeScenario.balasanBaik,
-        contohBalasanBuruk: activeScenario.balasanBuruk
+        target: scenario.targetKato,
+        lawanBicara: scenario.lawanBicara,
+        situasi: scenario.situasi,
+        persona: scenario.characterPersona,
+        contohJawabanBaik: scenario.suggestedResponses[0],
+        contohBalasanBaik: scenario.balasanBaik,
+        contohBalasanBuruk: scenario.balasanBuruk
       }));
+      turns = turnNumber;
       chat.insertAdjacentHTML("beforeend", `<div class="turn"><small>Kamu</small><p>${escapeHtml(text)}</p></div>
-        <div class="turn karakter"><small>${escapeHtml(activeScenario.lawanBicara)}</small><p>${escapeHtml(result.balasan_karakter)}</p></div>`);
+        <div class="turn karakter"><small>${escapeHtml(scenario.lawanBicara)}</small><p>${escapeHtml(result.balasan_karakter)}</p></div>`);
+      updatePracticeProgress();
       renderEvaluation(result, text);
-      if (turns < activeScenario.maxTurns) toast(`Giliran ${turns} dari ${activeScenario.maxTurns}`);
+      if (turns < scenario.maxTurns) toast(`Giliran ${turns} dari ${scenario.maxTurns}`);
     } catch (error) {
-      input.value = text;
+      practiceInput.value = text;
       toast(error instanceof Error ? error.message : "Gagal menilai.");
     } finally {
-      select<HTMLButtonElement>("#latihKirim").disabled = false;
+      practiceBusy = false;
+      updatePracticeControls();
     }
   };
   select<HTMLButtonElement>("#latihKirim").addEventListener("click", () => void sendPractice(), { signal });
@@ -681,9 +853,40 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   }, { signal });
 
   const bedahForm = select<HTMLFormElement>("#bedahForm");
+  const bedahInput = select<HTMLTextAreaElement>("#bedahInput");
+  const bedahExamples = document.createElement("div");
+  optional<HTMLElement>("#bedahExamples")?.remove();
+  bedahExamples.id = "bedahExamples";
+  bedahExamples.className = "bedah-examples";
+  bedahExamples.setAttribute("aria-label", "Contoh pituah dari kurasi");
+  bedahExamples.innerHTML = `<span>Contoh pituah terkurasi · pilih untuk mengisi kolom</span>
+    <div class="chips">${PETATAH_PETITIH.slice(0, 4).map((item, index) =>
+      `<button type="button" data-bedah-example="${index}" aria-pressed="false">${escapeHtml(item.teks)}</button>`
+    ).join("")}</div>`;
+  bedahForm.before(bedahExamples);
+  bedahExamples.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest<HTMLButtonElement>("[data-bedah-example]");
+    if (!button) return;
+    const selected = Number(button.dataset.bedahExample);
+    bedahInput.value = PETATAH_PETITIH[selected]?.teks || "";
+    bedahExamples.querySelectorAll<HTMLButtonElement>("[data-bedah-example]").forEach((option) => {
+      const isSelected = option === button;
+      option.classList.toggle("is-selected", isSelected);
+      option.setAttribute("aria-pressed", String(isSelected));
+    });
+    bedahInput.focus();
+  }, { signal });
+  bedahInput.addEventListener("input", () => {
+    bedahExamples.querySelectorAll<HTMLButtonElement>("[data-bedah-example]").forEach((button) => {
+      button.classList.remove("is-selected");
+      button.setAttribute("aria-pressed", "false");
+    });
+  }, { signal });
   bedahForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const text = select<HTMLTextAreaElement>("#bedahInput").value.trim();
+    const text = bedahInput.value.trim();
     if (!text) return;
     const button = select<HTMLButtonElement>("#bedahSubmit");
     button.disabled = true;
@@ -713,6 +916,12 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   select<HTMLElement>("#sakuList").addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    if (target.closest<HTMLButtonElement>("[data-start-tanyo]")) {
+      closeSaku();
+      openAppTab("tanyo");
+      window.setTimeout(() => select<HTMLInputElement>("#tanyoSituasi").focus({ preventScroll: true }), 250);
+      return;
+    }
     const button = target.closest<HTMLButtonElement>("[data-del]");
     if (!button) return;
     const next = saved.filter((_, index) => index !== Number(button.dataset.del));
@@ -728,8 +937,12 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   root.querySelectorAll<HTMLAnchorElement>(".hd nav a[href='#top'], #go, .ft a[href='#top']").forEach((link) => {
     link.setAttribute("href", "#app");
   });
-  root.querySelectorAll<HTMLAnchorElement>(".hd nav a[href='#app'], .hd .cta, .ft a[href='#app']").forEach((link) => {
-    link.addEventListener("click", () => setTimeout(() => select<HTMLInputElement>("#tanyoSituasi").focus({ preventScroll: true }), 400), { signal });
+  root.querySelectorAll<HTMLAnchorElement>(".hd .cta, .ft a[href='#app']").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      openAppTab("tanyo");
+      setTimeout(() => select<HTMLInputElement>("#tanyoSituasi").focus({ preventScroll: true }), 250);
+    }, { signal });
   });
 
   const header = select<HTMLElement>("#hd");
