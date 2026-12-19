@@ -1,5 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, guessKato, pickPetatah, RAG_CONTEXT, validPetatah, KATO_NAN_AMPEK, normalize, normalizeKatoName, findKosakata, SUMBER_RUJUKAN } from "@/lib/rag";
+import { callGeminiJSON, guessKato, pickPetatah, RAG_CONTEXT, validPetatah, KATO_NAN_AMPEK, normalize, normalizeKatoName, findKosakata, SUMBER_RUJUKAN, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
+import type { MamakTemplate } from "@/lib/rag";
 
 export const runtime = "nodejs";
 
@@ -25,6 +26,25 @@ function fonetikSimple(teks: string) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+function mamakHasil(body: Req, t: MamakTemplate): TanyoOut {
+  const rule = KATO_NAN_AMPEK[0];
+  const p = getPetatahById(t.petatahId);
+  return {
+    target_kato: "Kato Mandaki",
+    alasan_kato: `Lawan bicara "${body.lawanBicara}" menuntut Kato Mandaki: ${rule.ciri}`,
+    opsi_kalimat: [
+      { tipe: "Ringkas (Chat WA)", teks_minang: t.ringkas, fonetik_baca: t.fonetikRingkas, arti_indonesia: t.artiRingkas },
+      { tipe: "Halus (Lisan)", teks_minang: t.halus, fonetik_baca: t.fonetikHalus, arti_indonesia: t.artiHalus }
+    ],
+    kosakata_kunci: t.kosakata.map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan })),
+    do_dont: { lakukan: t.lakukan, hindari: t.hindari },
+    petatah_petitih: { teks: p.teks, makna: p.makna },
+    rujukan: SUMBER_RUJUKAN,
+    sumber: "Kurasi Mamak (Kamus/ABS-SBK) + Mini-RAG"
+  };
+}
+
 
 function fallback(body: Req): TanyoOut {
   const target = guessKato(body.lawanBicara);
@@ -94,6 +114,10 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as Req;
     if (!body.situasi?.trim()) return NextResponse.json({ error: "Situasi kosong" }, { status: 400 });
     const level = body.level === "fasih" ? "fasih" : "pemula";
+
+    if (guessKato(body.lawanBicara) === "Kato Mandaki" && isMamakLawan(body.lawanBicara)) {
+      return NextResponse.json(mamakHasil(body, getMamakTemplate(body.situasi)));
+    }
 
     const system = `Kamu adalah "KatoLoka", asisten etika tutur Minangkabau (Mamak Digital).
 Tugas: hasilkan kalimat Minang yang sopan sesuai Kato Nan Ampek untuk situasi nyata pengguna (fokus: anak muda & perantau; wisatawan sebagai bonus).

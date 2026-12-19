@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, pickPetatah, RAG_CONTEXT, validPetatah, normalize, KATO_NAN_AMPEK, normalizeKatoName, SUMBER_RUJUKAN } from "@/lib/rag";
+import { callGeminiJSON, pickPetatah, RAG_CONTEXT, validPetatah, normalize, KATO_NAN_AMPEK, normalizeKatoName, SUMBER_RUJUKAN, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
 
 export const runtime = "nodejs";
 
@@ -32,6 +32,71 @@ type Req = {
 };
 
 function clamp(n: number) { return Math.max(0, Math.min(100, Math.round(n))); }
+
+function mamakEvaluasi(body: Req): Evaluation {
+  const t = getMamakTemplate(`${body.situasi || ""} ${body.contohJawabanBaik || ""}`);
+  const n = normalize(body.pesan);
+  const toks = new Set(n.split(" "));
+  const has = (w: string) => (w.includes(" ") ? n.includes(w) : toks.has(w));
+  const diff: DiffItem[] = [];
+  let penalti = 0;
+
+  if (has("den") || has("aden")) {
+    diff.push({ kata_salah: has("den") ? "den" : "aden", saran_benar: "ambo", alasan: "Gunakan 'ambo' untuk merendah diri saat Kato Mandaki." });
+    penalti += 18;
+  }
+  if (has("awak")) {
+    diff.push({ kata_salah: "awak", saran_benar: "ambo", alasan: "'Awak' terlalu akrab untuk Mamak; pakai 'ambo'." });
+    penalti += 18;
+  }
+  if (has("waang") || has("kau") || has("lu")) {
+    diff.push({ kata_salah: has("waang") ? "waang" : has("kau") ? "kau" : "lu", saran_benar: "Mamak", alasan: "Panggilan ini kurang hormat untuk yang dituakan." });
+    penalti += 18;
+  }
+  const kataGaul = ["makasi", "makasih", "thanks", "thank"].find((w) => n.includes(w));
+  if (kataGaul) {
+    diff.push({ kata_salah: kataGaul, saran_benar: "tarimo kasih", alasan: "Pakai ungkapan Minang 'tarimo kasih', bukan 'makasi/thanks'." });
+    penalti += 12;
+  }
+  if (has("ya") && !has("yo")) {
+    diff.push({ kata_salah: "ya", saran_benar: "yo", alasan: "Partikel 'yo' lebih wajar dan menghaluskan tutur Minang." });
+    penalti += 9;
+  }
+  const kataUtang = n.includes("berutang budi") ? "berutang budi" : n.includes("utang budi") ? "utang budi" : "";
+  if (kataUtang) {
+    diff.push({ kata_salah: kataUtang, saran_benar: "tarimo budi", alasan: "'Tarimo budi' lebih natural daripada 'berutang budi' dalam kalimat Minang." });
+    penalti += 10;
+  }
+
+  const skor = clamp(94 - penalti);
+  const status = skor >= 80 ? "Tepat" : skor >= 60 ? "Cukup Tepat" : "Kurang Tepat";
+  const katoSalah = diff.some((d) => ["den", "aden", "awak", "waang", "kau", "lu"].includes(d.kata_salah));
+  const terdeteksi = katoSalah ? "Kato Mandata" : "Kato Mandaki";
+  const p = getPetatahById(t.petatahId);
+  const breakdown: Breakdown = {
+    etika_posisi: clamp(skor + (katoSalah ? -12 : 3)),
+    kehalusan_diksi: clamp(skor - diff.length * 6),
+    relevansi_filosofi: clamp(skor + (t.kunci === "terima-kasih" ? 4 : 2))
+  };
+
+  return {
+    kato_terdeteksi: terdeteksi,
+    target_kato: "Kato Mandaki",
+    status_etika: status,
+    skor_total: skor,
+    breakdown_skor: breakdown,
+    diff_checker: diff.slice(0, 4),
+    saran_kalimat_minang: t.saranEvaluasi,
+    balasan_karakter: skor >= 80
+      ? (body.contohBalasanBaik || "Alhamdulillah, sanang hati Mamak mandanganyo. Elok bana tutur sanak.")
+      : (body.contohBalasanBuruk || "Iyo, samo-samo Nak. Tapi lain kali cubo mangecek labiah elok jo Mamak yo, pakai 'ambo' bukan 'den'."),
+    petatah_petitih: p.teks,
+    catatan: "Dinilai dengan kurasi khusus percakapan Mamak (Kato Mandaki).",
+    sumber: "Kurasi Mamak + Mini-RAG (Kamus/ABS-SBK)",
+    rujukan: SUMBER_RUJUKAN
+  };
+}
+
 
 function heuristik(body: Req): Evaluation {
   const n = normalize(body.pesan);
@@ -99,6 +164,10 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as Req;
     if (!body.pesan?.trim()) return NextResponse.json({ error: "Pesan kosong" }, { status: 400 });
     const target = normalizeKatoName(body.target || "Kato Mandaki");
+
+    if (target === "Kato Mandaki" && isMamakLawan(body.lawanBicara)) {
+      return NextResponse.json(mamakEvaluasi({ ...body, target }));
+    }
 
     const system = `Kamu adalah "KatoLoka", evaluator etika tutur Minangkabau.
 Nilai kalimat pengguna berdasarkan target Kato Nan Ampek dan konteks budaya Minang.

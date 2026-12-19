@@ -7,7 +7,7 @@
     "Kato Nan Ampek & petatah-petitih (rujukan adat LKAAM Sumbar / muatan lokal BAM)"
   ],
   "kato_nan_ampek": [
-    {"nama":"Kato Mandaki","kepada":"Orang lebih tua/dituakan (orang tua, mamak, guru, tetua)","ciri":"Merendah, hormat, banyak permisi. Pakai 'ambo', sapaan hormat.","contoh":"Ampun Mamak, buliah ambo batanyo saketek?"},
+    {"nama":"Kato Mandaki","kepada":"Orang lebih tua/dituakan (orang tua, mamak, guru, tetua)","ciri":"Merendah, hormat, banyak permisi. Pakai 'ambo', sapaan hormat.","contoh":"Ampun Mamak, tarimo kasih banyak ateh patolongannyo. Ambo tarimo budi Mamak jo sanang hati."},
     {"nama":"Kato Manurun","kepada":"Yang lebih muda (anak, kemenakan, adik)","ciri":"Lembut, membimbing, menyayangi. Bukan bentakan.","contoh":"Nak, cubo mangecek elok-elok jo Amak yo."},
     {"nama":"Kato Mandata","kepada":"Teman sebaya/kawan setara","ciri":"Akrab, luwes, setara, saling menghargai.","contoh":"Yoklah kito karajoan dulu tugas ko, sanak."},
     {"nama":"Kato Malereng","kepada":"Yang disegani (sumando-mintuo, besan, ipar, penghulu)","ciri":"Berkias, halus, menjaga malu; hindari menolak/menegur langsung.","contoh":"Mohon Amak, buliah kito rundingan dulu jo sanak-sanak?"}
@@ -31,7 +31,10 @@
     {"kata":"ampun","arti":"permisi/maaf hormat","catatan":"Pembuka sopan ke yang dituakan."},
     {"kata":"mohon","arti":"mohon/permisi","catatan":"Permintaan sopan."},
     {"kata":"buliah","arti":"boleh/minta izin","catatan":"Minta izin dengan halus."},
-    {"kata":"tarimo kasih","arti":"terima kasih","catatan":"Ungkapan syukur."},
+    {"kata":"tarimo kasih","arti":"terima kasih","catatan":"Ungkapan syukur; hindari 'makasi' untuk Kato Mandaki."},
+    {"kata":"patolongannyo","arti":"pertolongannya/bantuannya","catatan":"Bentuk Minang dari 'pertolongan'; lebih natural daripada 'bantuan'."},
+    {"kata":"tarimo budi","arti":"menerima jasa baik","catatan":"Lebih natural daripada 'berutang budi' dalam kalimat Minang."},
+    {"kata":"sanang","arti":"senang/gembira","catatan":"Dipakai untuk menyampaikan rasa syukur."},
     {"kata":"minta maaf/mintak maaf","arti":"meminta maaf","catatan":"Mengakui salah dengan sopan."},
     {"kata":"mintak tolong","arti":"meminta tolong","catatan":"Tambah 'buliah/mohon' ke yang dituakan."},
     {"kata":"rundiang","arti":"berunding/musyawarah","catatan":"Kunci mufakat; tepat untuk malereng."},

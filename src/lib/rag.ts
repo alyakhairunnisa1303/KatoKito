@@ -1,5 +1,5 @@
-﻿import { buildKnowledgeContext as _b, KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_RUJUKAN, pickPetatah as _pick, normalizeKatoName } from "@/data/knowledge";
-import type { KatoType } from "@/data/knowledge";
+﻿import { buildKnowledgeContext as _b, KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_RUJUKAN, pickPetatah as _pick, normalizeKatoName, getMamakTemplate, isMamakLawan, getPetatahById } from "@/data/knowledge";
+import type { KatoType, MamakTemplate } from "@/data/knowledge";
 
 export const RAG_CONTEXT = _b();
 
@@ -88,4 +88,5 @@ export function pickPetatah(context: string) {
   return _pick(context);
 }
 
-export { KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_RUJUKAN, normalizeKatoName };
+export { KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_RUJUKAN, normalizeKatoName, getMamakTemplate, isMamakLawan, getPetatahById };
+export type { MamakTemplate };

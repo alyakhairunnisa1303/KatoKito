@@ -33,7 +33,7 @@ export const SCENARIOS: Scenario[] = [
     tujuanBelajar:
       "Mempraktikkan Kato Mandaki: sapaan Mamak/Mak, kata ganti 'ambo', ungkapan hormat 'ampun/tarimo kasih'.",
     openingLine:
-      "Sanak, Mamak alah cubo bantu saketek untuak biaya sikola kau. Mudah-mudahan cukuik yo.",
+      "Sanak, Mamak alah cubo patolong saketek untuak biaya sikola kau. Mudah-mudahan cukuik yo.",
     openingTranslation:
       "Nak, Mamak sudah coba bantu sedikit untuk biaya sekolahmu. Semoga cukup ya.",
     characterPersona:
@@ -45,7 +45,7 @@ export const SCENARIOS: Scenario[] = [
     maxTurns: 1,
     suggestedResponses: [
       "Makasi ya Mak, utang budi den banyak.",
-      "Ampun Mamak, tarimo kasih banyak ateh bantuannyo. Ambo berutang budi bana jo Mamak."
+      "Ampun Mamak, tarimo kasih banyak ateh patolongannyo. Ambo tarimo budi Mamak jo sanang hati."
     ]
   },
   {

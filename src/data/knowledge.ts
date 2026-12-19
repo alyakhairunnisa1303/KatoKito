@@ -19,7 +19,7 @@ export const KATO_NAN_AMPEK: KatoRule[] = [
     logat: "ambo, ampun, mohon, buliah, Mak/Mamak/Uda/Uni, tarimo kasih, saketek, yo, ndak/indak, maaf",
     contoh: [
       "Ampun Mamak, buliah ambo batanyo saketek?",
-      "Tarimo kasih banyak yo Mak ateh bantuannyo ka ambo.",
+      "Ampun Mamak, tarimo kasih banyak ateh patolongannyo. Ambo tarimo budi Mamak jo sanang hati.",
       "Mohon maaf Uda, ambo talabek tibo."
     ],
     hindari: ["waang/kau/ang ke yang lebih tua", "den/aden untuk diri sendiri saat mandaki", "menyuruh tanpa 'buliah'", "nada menantang/menyela"]
@@ -142,6 +142,9 @@ export const KOSAKATA: Kosakata[] = [
   { kata: "mohon", arti: "mohon/permisi dengan hormat", kelas: "ungkapan", catatan: "Menandakan permintaan yang sopan.", contoh: "Mohon maaf sabalunnyo.", cocokUntuk: ["Kato Mandaki", "Kato Malereng"] },
   { kata: "buliah", arti: "boleh; juga dipakai untuk minta izin", kelas: "ungkapan", catatan: "Cara halus meminta izin/menawarkan.", contoh: "Buliah ambo duduak?", cocokUntuk: ["Kato Mandaki", "Kato Malereng", "Kato Mandata"] },
   { kata: "tarimo kasih", arti: "terima kasih", kelas: "ungkapan", catatan: "Ungkapan syukur; bisa diperhalus dengan 'banyak yo'.", contoh: "Tarimo kasih banyak yo, Mak.", cocokUntuk: "umum" },
+  { kata: "patolongannyo", arti: "pertolongannya/bantuannya", kelas: "kata benda", catatan: "Bentuk Minang dari 'pertolongan'; lebih natural daripada 'bantuan' dalam tutur hormat.", contoh: "Tarimo kasih ateh patolongannyo.", cocokUntuk: "umum" },
+  { kata: "tarimo budi", arti: "menerima/menyimpan jasa baik", kelas: "ungkapan", catatan: "Ungkapan syukur atas kebaikan; lebih Minang daripada 'berutang budi'.", contoh: "Ambo tarimo budi Mamak jo sanang hati.", cocokUntuk: ["Kato Mandaki"] },
+  { kata: "sanang", arti: "senang/gembira", kelas: "kata sifat", catatan: "Dipakai untuk menyampaikan rasa syukur dengan wajar.", contoh: "Ambo sanang bana.", cocokUntuk: "umum" },
   { kata: "minta maaf", arti: "meminta maaf", kelas: "ungkapan", catatan: "Dipakai untuk mengakui salah dengan sopan.", contoh: "Ambo mintak maaf ateh kalakuan ambo.", cocokUntuk: "umum" },
   { kata: "mintak tolong", arti: "meminta tolong", kelas: "ungkapan", catatan: "Sebaiknya ditambah 'buliah/mohon' saat ke yang dituakan.", contoh: "Buliah mintak tolong saketek, Uda?", cocokUntuk: "umum" },
   { kata: "salam", arti: "salam/pemberian hormat", kelas: "ungkapan", catatan: "Pembuka ramah.", contoh: "Assalamu'alaikum, salam ka Mamak.", cocokUntuk: "umum" },
@@ -188,7 +191,172 @@ export const KOSAKATA: Kosakata[] = [
   { kata: "rantau", arti: "perantauan/daerah luar kampung", kelas: "kata benda", catatan: "Budaya merantau bagian dari kehidupan Minang.", contoh: "Pai marantau manuntuik ilimu.", cocokUntuk: "umum" }
 ];
 
+export type MamakKunci = "terima-kasih" | "minta-maaf" | "minta-restu" | "menolak" | "padanan-gaul" | "umum";
+
+export interface MamakKosa {
+  kata: string;
+  arti: string;
+  catatan: string;
+}
+
+export interface MamakTemplate {
+  kunci: MamakKunci;
+  ringkas: string;
+  halus: string;
+  fonetikRingkas: string;
+  fonetikHalus: string;
+  artiRingkas: string;
+  artiHalus: string;
+  saranEvaluasi: string;
+  kosakata: MamakKosa[];
+  lakukan: string[];
+  hindari: string[];
+  petatahId: string;
+}
+
+const MAMAK_TEMPLATES: MamakTemplate[] = [
+  {
+    kunci: "terima-kasih",
+    ringkas: "Mamak, tarimo kasih banyak ateh patolongannyo. Ambo sanang bana.",
+    halus: "Ampun Mamak, tarimo kasih banyak ateh patolongannyo. Ambo tarimo budi Mamak jo sanang hati.",
+    fonetikRingkas: "Ma-mak, ta-ri-mo ka-sih ba-nyak ateh pa-to-long-an-nyo. Am-bo sa-nang ba-na.",
+    fonetikHalus: "Ampun Ma-mak, ta-ri-mo ka-sih ba-nyak ateh pa-to-long-an-nyo. Am-bo ta-ri-mo bu-di Ma-mak jo sa-nang ha-ti.",
+    artiRingkas: "Mamak, terima kasih banyak atas pertolongannya. Saya sangat senang.",
+    artiHalus: "Mohon Mamak, terima kasih banyak atas pertolongannya. Saya menerima kebaikan Mamak dengan senang hati.",
+    saranEvaluasi: "Ampun Mamak, tarimo kasih banyak ateh patolongannyo. Ambo tarimo budi Mamak jo sanang hati.",
+    kosakata: [
+      { kata: "ambo", arti: "saya (merendah diri)", catatan: "Wajib untuk Kato Mandaki; jangan diganti 'den/awak'." },
+      { kata: "Mamak", arti: "paman dari pihak ibu", catatan: "Sapaan hormat yang menentukan Kato Mandaki." },
+      { kata: "tarimo kasih", arti: "terima kasih", catatan: "Ungkapan syukur yang sopan; hindari 'makasi'." },
+      { kata: "patolongannyo", arti: "pertolongannya", catatan: "Bentuk Minang untuk 'bantuannya'." },
+      { kata: "tarimo budi", arti: "menerima jasa baik", catatan: "Lebih natural daripada 'berutang budi'." }
+    ],
+    lakukan: ["Pakai 'ambo' untuk menyebut diri.", "Awali dengan 'Ampun Mamak' dan 'tarimo kasih banyak'."],
+    hindari: ["den/awak untuk diri sendiri", "makasi/ya menggantikan tarimo kasih", "'berutang budi' dalam kalimat Minang"],
+    petatahId: "p5"
+  },
+  {
+    kunci: "minta-maaf",
+    ringkas: "Ampun Mamak, ambo mintak maaf ateh kalaluan ambo tadi.",
+    halus: "Ampun Mamak, barek hati ambo manyampaikan ko. Ambo mintak maaf nan sabana-bana ateh kalaluan ambo, mudah-mudahan Mamak berkenan maafkan ambo.",
+    fonetikRingkas: "Am-pun Ma-mak, am-bo min-tak ma-af ateh ka-la-lu-an am-bo tadi.",
+    fonetikHalus: "Am-pun Ma-mak, ba-rek ha-ti am-bo ma-nyam-pai-kan ko. Am-bo min-tak ma-af nan sa-ba-na-ba-na ateh ka-la-lu-an am-bo, mu-dah-mu-dah Ma-mak ber-ke-nan ma-af-kan am-bo.",
+    artiRingkas: "Mohon Mamak, saya minta maaf atas kesalahan saya tadi.",
+    artiHalus: "Mohon Mamak, dengan berat hati saya menyampaikan ini. Saya minta maaf sungguh-sungguh atas kesalahan saya, semoga Mamak berkenan memaafkan saya.",
+    saranEvaluasi: "Ampun Mamak, barek hati ambo manyampaikan ko. Ambo mintak maaf nan sabana-bana ateh kalaluan ambo, mudah-mudahan Mamak berkenan maafkan ambo.",
+    kosakata: [
+      { kata: "ampun", arti: "permisi/maaf hormat", catatan: "Pembuka wajib saat meminta maaf ke yang dituakan." },
+      { kata: "ambo", arti: "saya (merendah diri)", catatan: "Bentuk diri untuk Kato Mandaki." },
+      { kata: "mintak maaf", arti: "meminta maaf", catatan: "Ungkapan pengakuan salah yang sopan." },
+      { kata: "barek hati", arti: "berat hati", catatan: "Menunjukkan penyesalan tanpa berlebihan." },
+      { kata: "kalaluan", arti: "kesalahan", catatan: "Lebih halus daripada 'salahku'." }
+    ],
+    lakukan: ["Akui kesalahan dengan 'ambo mintak maaf'.", "Sertakan 'ampun' sebagai pembuka hormat."],
+    hindari: ["den/awak untuk diri sendiri", "alasan yang terkesan membela diri", "nada menantang"],
+    petatahId: "p1"
+  },
+  {
+    kunci: "minta-restu",
+    ringkas: "Ampun Mamak, buliah ambo manuntuik ilimu ka Padang? Ambo maharok restu Mamak.",
+    halus: "Ampun Mamak, ambo nio manuntuik ilimu ka Padang. Alah ambo pikia masak-masak, buliah ambo maharok restu Mamak?",
+    fonetikRingkas: "Am-pun Ma-mak, bu-liah am-bo ma-nun-tuik i-li-mu ka Pa-dang? Am-bo ma-ha-rok res-tu Ma-mak.",
+    fonetikHalus: "Am-pun Ma-mak, am-bo nio ma-nun-tuik i-li-mu ka Pa-dang. A-lah am-bo pi-kia ma-sak-ma-sak, bu-liah am-bo ma-ha-rok res-tu Ma-mak?",
+    artiRingkas: "Mohon Mamak, boleh saya menuntut ilmu ke Padang? Saya mengharapkan restu Mamak.",
+    artiHalus: "Mohon Mamak, saya ingin menuntut ilmu ke Padang. Sudah saya pikirkan matang-matang, boleh saya memohon restu Mamak?",
+    saranEvaluasi: "Ampun Mamak, ambo nio manuntuik ilimu ka Padang. Alah ambo pikia masak-masak, buliah ambo maharok restu Mamak?",
+    kosakata: [
+      { kata: "ampun", arti: "permisi hormat", catatan: "Pembuka sebelum meminta restu." },
+      { kata: "buliah", arti: "boleh", catatan: "Menandakan permintaan izin, bukan tuntutan." },
+      { kata: "ambo", arti: "saya (merendah diri)", catatan: "Bentuk diri Kato Mandaki." },
+      { kata: "manuntuik ilimu", arti: "menuntut ilmu", catatan: "Ungkapan merantau untuk belajar." },
+      { kata: "maharok restu", arti: "mengharapkan restu", catatan: "Cara halus meminta doa/izin." }
+    ],
+    lakukan: ["Pakai 'buliah' saat meminta izin.", "Sampaikan niat dengan 'ambo maharok restu Mamak'."],
+    hindari: ["den/awak untuk diri sendiri", "waang/kau untuk Mamak", "menuntut restu tanpa permisi"],
+    petatahId: "p4"
+  },
+  {
+    kunci: "menolak",
+    ringkas: "Mohon Mamak, ambo hargoi bana ajakannyo. Kali ko ambo alun bisa ikuik dulu.",
+    halus: "Ampun Mamak, tarimo kasih alah diajak. Ambo hargoi bana, cuma kali ko ambo alun bisa ikuik. Mudah-mudahan lain wakatu ambo bisa basamo.",
+    fonetikRingkas: "Mo-hon Ma-mak, am-bo har-goi ba-na a-jak-an-nyo. Ka-li ko am-bo a-lun bi-sa i-kuik du-lu.",
+    fonetikHalus: "Am-pun Ma-mak, ta-ri-mo ka-sih a-lah di-a-jak. Am-bo har-goi ba-na, cu-ma ka-li ko am-bo a-lun bi-sa i-kuik. Mu-dah-mu-dah la-in wa-ka-tu am-bo bi-sa ba-sa-mo.",
+    artiRingkas: "Mohon Mamak, saya sangat menghargai ajakannya. Kali ini saya belum bisa ikut dulu.",
+    artiHalus: "Mohon Mamak, terima kasih sudah diajak. Saya sangat menghargainya, namun kali ini saya belum bisa ikut. Semoga lain waktu saya bisa bersama.",
+    saranEvaluasi: "Ampun Mamak, tarimo kasih alah diajak. Ambo hargoi bana, cuma kali ko ambo alun bisa ikuik. Mudah-mudahan lain wakatu ambo bisa basamo.",
+    kosakata: [
+      { kata: "mohon", arti: "permisi hormat", catatan: "Melunakkan penolakan." },
+      { kata: "ambo", arti: "saya (merendah diri)", catatan: "Bentuk diri Kato Mandaki." },
+      { kata: "hargoi", arti: "hargai", catatan: "Mengakui niat baik sebelum menolak." },
+      { kata: "alun", arti: "belum", catatan: "Penolakan halus, bukan 'indak' keras." },
+      { kata: "basamo", arti: "bersama", catatan: "Menutup dengan harapan kebersamaan." }
+    ],
+    lakukan: ["Hargai ajakan sebelum menyatakan tidak bisa.", "Gunakan 'alun bisa' agar tidak terasa menolak keras."],
+    hindari: ["den/awak untuk diri sendiri", "penolakan langsung tanpa sapaan", "alasan yang menyudutkan Mamak"],
+    petatahId: "p7"
+  },
+  {
+    kunci: "padanan-gaul",
+    ringkas: "Mamak, bantu ambo carian kato Minang nan sopan untuak mangecek ko.",
+    halus: "Ampun Mamak, ambo nio baraja mangecek Minang nan elok. Buliah Mamak tunjuakan kato nan labiah sopan?",
+    fonetikRingkas: "Ma-mak, ban-tu am-bo ca-ri-an ka-to Mi-nang nan so-pan un-tuak ma-nge-cek ko.",
+    fonetikHalus: "Am-pun Ma-mak, am-bo nio ba-ra-ja ma-nge-cek Mi-nang nan e-lok. Bu-liah Ma-mak tun-ju-a-kan ka-to nan la-bi-ah so-pan?",
+    artiRingkas: "Mamak, bantu saya carikan kata Minang yang sopan untuk mengatakan ini.",
+    artiHalus: "Mohon Mamak, saya ingin belajar berbicara Minang yang baik. Bolehkah Mamak tunjukkan kata yang lebih sopan?",
+    saranEvaluasi: "Ampun Mamak, ambo nio baraja mangecek Minang nan elok. Buliah Mamak tunjuakan kato nan labiah sopan?",
+    kosakata: [
+      { kata: "ambo", arti: "saya (merendah diri)", catatan: "Bentuk diri Kato Mandaki." },
+      { kata: "buliah", arti: "boleh", catatan: "Membuat permintaan terasa sopan." },
+      { kata: "baraja", arti: "belajar", catatan: "Menunjukkan sikap rendah hati." },
+      { kata: "elok", arti: "baik", catatan: "Kata penilaian yang halus." },
+      { kata: "sopan", arti: "sopan", catatan: "Tujuan dari permintaan ini." }
+    ],
+    lakukan: ["Nyatakan bahwa kamu sedang belajar.", "Minta Mamak menunjukkan padanan yang lebih sopan."],
+    hindari: ["den/awak untuk diri sendiri", "mengira bahasa gaul sudah benar", "menyuruh Mamak tanpa 'buliah'"],
+    petatahId: "p8"
+  },
+  {
+    kunci: "umum",
+    ringkas: "Ampun Mamak, ambo nio manyampaikan maksud ambo jo elok.",
+    halus: "Ampun Mamak, sabalun jo sasudahnyo ambo mintak maaf. Baa kok ambo manyampaikan maksud ambo ko jo elok?",
+    fonetikRingkas: "Am-pun Ma-mak, am-bo nio ma-nyam-pai-kan maksud am-bo jo e-lok.",
+    fonetikHalus: "Am-pun Ma-mak, sa-ba-lun jo sa-su-dah-nyo am-bo min-tak ma-af. Baa kok am-bo ma-nyam-pai-kan maksud am-bo ko jo e-lok?",
+    artiRingkas: "Mohon Mamak, saya ingin menyampaikan maksud saya dengan baik.",
+    artiHalus: "Mohon Mamak, sebelum dan sesudahnya saya minta maaf. Bagaimana kalau saya menyampaikan maksud saya ini dengan baik?",
+    saranEvaluasi: "Ampun Mamak, sabalun jo sasudahnyo ambo mintak maaf. Baa kok ambo manyampaikan maksud ambo ko jo elok?",
+    kosakata: [
+      { kata: "ampun", arti: "permisi hormat", catatan: "Pembuka Kato Mandaki." },
+      { kata: "ambo", arti: "saya (merendah diri)", catatan: "Bentuk diri Kato Mandaki." },
+      { kata: "manyampaikan", arti: "menyampaikan", catatan: "Lebih halus daripada 'bilang'." },
+      { kata: "maksud", arti: "maksud/niat", catatan: "Menjelaskan tujuan dengan rapi." },
+      { kata: "elok", arti: "baik", catatan: "Penutup yang merendah." }
+    ],
+    lakukan: ["Awali dengan 'Ampun Mamak'.", "Gunakan 'ambo' dan kalimat permisi."],
+    hindari: ["den/awak untuk diri sendiri", "waang/kau untuk Mamak", "nada memerintah"],
+    petatahId: "p12"
+  }
+];
+
+export function isMamakLawan(lawanBicara: string): boolean {
+  return /mamak|ortu|orang tua|ibu|bapak|apak|\bmak\b|\bpak\b|guru|tetua/i.test(lawanBicara || "");
+}
+
+export function getMamakTemplate(situasi: string): MamakTemplate {
+  const s = (situasi || "").toLowerCase();
+  if (/terima kasih|tarimo kasih|makasi|berterima kasih|mengucapkan/.test(s)) return MAMAK_TEMPLATES[0];
+  if (/maaf|mengakui|kalaluan/.test(s)) return MAMAK_TEMPLATES[1];
+  if (/restu|izin|marantau|merantau|kuliah|manuntuik ilimu/.test(s)) return MAMAK_TEMPLATES[2];
+  if (/menolak|tolak|alun bisa|ndak bisa/.test(s)) return MAMAK_TEMPLATES[3];
+  if (/padanan|gaul|kato minang|bahasa minang|terjemah/.test(s)) return MAMAK_TEMPLATES[4];
+  return MAMAK_TEMPLATES[5];
+}
+
+export function getPetatahById(id: string): PetatahPetitih {
+  return PETATAH_PETITIH.find((p) => p.id === id) || PETATAH_PETITIH[0];
+}
+
 // Helper functions
+
 export function pickPetatah(context: string): PetatahPetitih {
   const ctx = context.toLowerCase();
   const match = PETATAH_PETITIH.filter((p) => p.konteks.some((k) => ctx.includes(k.toLowerCase())));
