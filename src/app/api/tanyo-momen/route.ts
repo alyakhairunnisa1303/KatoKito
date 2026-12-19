@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSONWithSearch, guessKato, pickPetatah, RAG_CONTEXT, validPetatah, KATO_NAN_AMPEK, PETATAH_PETITIH, normalize, normalizeKatoName, findKosakata, SUMBER_LOGAT, SUMBER_RUJUKAN, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
+import { callGeminiJSON, guessKato, pickPetatah, RAG_CONTEXT, validPetatah, KATO_NAN_AMPEK, PETATAH_PETITIH, normalize, normalizeKatoName, findKosakata, findOpenLexicon, SUMBER_LOGAT, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
 import type { MamakTemplate } from "@/lib/rag";
 import type { KatoType } from "@/data/knowledge";
 import { deescalationReply, detectAbusiveLanguage, SUMBER_BAHASA_KASAR } from "@/lib/speech-safety";
+import { SOURCE_KATO_NAN_AMPEK, SOURCE_KAMUS_MINANG } from "@/data/dialects";
 
 export const runtime = "nodejs";
 
@@ -88,8 +89,8 @@ function beliDariNenekHasil(body: Req): TanyoOut {
       hindari: ["'den/awak' untuk diri sendiri", "'oi/woi' atau nada menawar kasar", "langsung menyebut harga tanpa sapaan"]
     },
     petatah_petitih: { teks: p.teks, makna: p.makna },
-    rujukan: SUMBER_RUJUKAN,
-    sumber: "Kurasi lokal: beli dari Nenek (Kato Mandaki) + Mini-RAG"
+    rujukan: [`${SOURCE_KATO_NAN_AMPEK.label} | ${SOURCE_KATO_NAN_AMPEK.url}`, `${SOURCE_KAMUS_MINANG.label} | ${SOURCE_KAMUS_MINANG.url}`],
+    sumber: "Kurasi lokal: contoh beli dari Nenek (Kato Mandaki)"
   };
 }
 
@@ -106,8 +107,8 @@ function mamakHasil(body: Req, t: MamakTemplate): TanyoOut {
     kosakata_kunci: t.kosakata.map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan })),
     do_dont: { lakukan: t.lakukan, hindari: t.hindari },
     petatah_petitih: { teks: p.teks, makna: p.makna },
-    rujukan: SUMBER_RUJUKAN,
-    sumber: "Kurasi Mamak (Kamus/ABS-SBK) + Mini-RAG"
+    rujukan: [`${SOURCE_KATO_NAN_AMPEK.label} | ${SOURCE_KATO_NAN_AMPEK.url}`],
+    sumber: "Kurasi lokal: templat Mamak + kerangka Kato Nan Ampek"
   };
   if (/(dana|biaya|anggaran|keuangan|terbatas|kamampuan)/.test(normalize(body.situasi))) {
     result.opsi_kalimat = [
@@ -159,7 +160,7 @@ function tanggapiKataKasar(body: Req): TanyoOut {
       hindari: ["Membalas dengan makian.", "Meneruskan percakapan bila terasa tidak aman."]
     },
     petatah_petitih: { teks: petatah.teks, makna: petatah.makna },
-    rujukan: [...SUMBER_RUJUKAN, ...SUMBER_BAHASA_KASAR],
+    rujukan: SUMBER_BAHASA_KASAR,
     sumber: "Saran de-eskalasi + kurasi tutur lokal"
   };
 }
@@ -624,6 +625,9 @@ function susunHasil(body: Req, target: KatoType, id: string, teks: KurasiTeks, l
   const rule = KATO_NAN_AMPEK.find((k) => k.name === target) || KATO_NAN_AMPEK[0];
   const p = pickPetatah(`${body.situasi} ${lawan} ${id}`);
   const kosa = findKosakata(`${teks.ringkas} ${teks.halus}`);
+  const kosaTerbuka = findOpenLexicon(`${teks.ringkas} ${teks.halus}`, 5);
+  const rujukan = [`${SOURCE_KATO_NAN_AMPEK.label} | ${SOURCE_KATO_NAN_AMPEK.url}`];
+  if (kosaTerbuka.length) rujukan.push("MinangNLP, kamus Minangkabau–Indonesia (Koto & Koto, PACLIC 2020; MIT) | https://github.com/fajri91/minangNLP");
   const kosaDefault = [
     { kata: rule.logat.split(",")[0]?.trim() || "ambo", arti: "bentuk tutur khas Kato Nan Ampek", catatan: `Dipakai untuk ${target}.` },
     { kata: "elok", arti: "baik", catatan: "Penutup yang merendah." }
@@ -635,11 +639,14 @@ function susunHasil(body: Req, target: KatoType, id: string, teks: KurasiTeks, l
       { tipe: "Ringkas (Chat WA)", teks_minang: teks.ringkas, fonetik_baca: fonetikSimple(teks.ringkas), arti_indonesia: teks.artiRingkas },
       { tipe: "Halus (Lisan)", teks_minang: teks.halus, fonetik_baca: fonetikSimple(teks.halus), arti_indonesia: teks.artiHalus }
     ],
-    kosakata_kunci: (kosa.length ? kosa : kosaDefault).slice(0, 5).map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan })),
+    kosakata_kunci: [
+      ...kosa.map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan })),
+      ...kosaTerbuka.map((k) => ({ kata: k.minang, arti: k.indonesia, catatan: "Padanan dari kamus terbuka MinangNLP; arti kata dapat berubah menurut konteks." }))
+    ].concat(kosa.length || kosaTerbuka.length ? [] : kosaDefault).slice(0, 5),
     do_dont: { lakukan: teks.lakukan, hindari: teks.hindari },
     petatah_petitih: { teks: p.teks, makna: p.makna },
-    rujukan: SUMBER_RUJUKAN,
-    sumber: `Kurasi kontekstual: ${id} + Mini-RAG`
+    rujukan,
+    sumber: `Kurasi lokal: contoh untuk ${id}`
   };
 }
 
@@ -728,7 +735,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(terkurasi);
     }
 
-    const system = `Kamu adalah "KatoLoka", asisten etika tutur Minangkabau (Mamak Digital).
+    const openLexiconMatches = findOpenLexicon(`${bodyEfektif.situasi} ${bodyEfektif.konteksTambahan || ""}`, 8);
+    const openLexiconContext = openLexiconMatches.length
+      ? `\n\nPETUNJUK KOSA KATA DARI KAMUS TERBUKA (hanya padanan kata; bukan aturan sopan santun atau tafsir adat):\n${openLexiconMatches.map((entry) => `- ${entry.minang} = ${entry.indonesia}`).join("\n")}`
+      : "";
+    const system = `Kamu adalah "KatoKito", asisten etika tutur Minangkabau (Mamak Digital).
 Tugas: hasilkan kalimat Minang yang sopan sesuai Kato Nan Ampek untuk situasi nyata pengguna (fokus: anak muda & perantau; wisatawan sebagai bonus).
 
 ATURAN WAJIB:
@@ -743,9 +754,9 @@ ATURAN WAJIB:
 9. Keluarkan HANYA JSON valid.
 
 KONTEKS KURASI:
-${RAG_CONTEXT}
+${RAG_CONTEXT}${openLexiconContext}
 
-Jika situasi memuat istilah Minang atau fakta budaya yang belum dikenal di kurasi, cari rujukan web sebelum menafsirkan; utamakan kamus, repositori pemerintah, perguruan tinggi, atau sumber budaya yang jelas. Tandai arti yang belum terverifikasi. Jangan mengarang pituah; teks pituah wajib persis dari daftar kurasi.
+Jika istilah Minang atau fakta budaya tidak ada di kurasi lokal, jangan menebak atau membuat klaim baru. Gunakan bahasa Indonesia untuk bagian yang belum terverifikasi. Jangan mengarang pituah; teks pituah wajib persis dari daftar kurasi.
 
 FORMAT JSON:
 {
@@ -761,8 +772,11 @@ FORMAT JSON:
 }`;
 
     const prompt = `Situasi: ${bodyEfektif.situasi}\nLawan bicara: ${bodyEfektif.lawanBicara}\nSaluran: ${bodyEfektif.saluran}\nKonteks tambahan dari pengguna: ${bodyEfektif.konteksTambahan?.trim().slice(0, 500) || "tidak ada"}\nMode pengguna: ${level}\n\nGunakan konteks tambahan hanya untuk menyesuaikan isi dan nada kalimat. Jangan menambahkan fakta yang tidak diberikan. Buat respons JSON.`;
-    const grounded = await callGeminiJSONWithSearch(system, prompt);
-    const out = grounded?.value as TanyoOut | null | undefined;
+    const generated = await callGeminiJSON(
+      `${system}\nGunakan hanya konteks kurasi lokal yang tersedia; jangan melakukan pencarian web atau menambah klaim budaya yang tidak didukung konteks.`,
+      prompt
+    );
+    const out = generated as TanyoOut | null;
 
     if (out && Array.isArray(out.opsi_kalimat) && out.opsi_kalimat.length >= 2) {
       out.target_kato = normalizeKatoName(guessKato(bodyEfektif.lawanBicara));
@@ -778,22 +792,25 @@ FORMAT JSON:
       const petatah = PETATAH_PETITIH.find((item) => normalize(item.teks) === normalize(petatahText)) || pickPetatah(bodyEfektif.situasi);
       out.petatah_petitih = { teks: petatah.teks, makna: petatah.makna };
       const fromText = findKosakata(out.opsi_kalimat.map((o) => o.teks_minang).join(" "));
-      out.kosakata_kunci = fromText.slice(0, 5).map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan }));
+      const openFromText = findOpenLexicon(out.opsi_kalimat.map((o) => o.teks_minang).join(" "), 5);
+      out.kosakata_kunci = [
+        ...fromText.map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan })),
+        ...openFromText.map((k) => ({ kata: k.minang, arti: k.indonesia, catatan: "Padanan dari kamus terbuka MinangNLP; arti kata dapat berubah menurut konteks." }))
+      ].slice(0, 5);
       out.do_dont = {
         lakukan: (out.do_dont?.lakukan?.length ? out.do_dont.lakukan : rule.contoh.slice(0, 2)).slice(0, 2),
         hindari: (out.do_dont?.hindari?.length ? out.do_dont.hindari : rule.hindari.slice(0, 3)).slice(0, 3)
       };
-      out.rujukan = [...(grounded?.sources || []), ...SUMBER_RUJUKAN];
-      out.sumber = grounded?.sources.length ? "AI + Mini-RAG; konteks diperiksa lewat pencarian web" : "AI + Mini-RAG; tidak ada sumber web tambahan yang dikutip";
+      out.rujukan = [`${SOURCE_KATO_NAN_AMPEK.label} | ${SOURCE_KATO_NAN_AMPEK.url}`];
+      if (openLexiconMatches.length || openFromText.length) out.rujukan.push("MinangNLP, kamus Minangkabau–Indonesia (Koto & Koto, PACLIC 2020; MIT) | https://github.com/fajri91/minangNLP");
+      out.sumber = "AI + kurasi lokal; tanpa pencarian web";
       return NextResponse.json(out);
     }
 
     const local = isMamakLawan(bodyEfektif.lawanBicara)
       ? mamakHasil(bodyEfektif, getMamakTemplate(bodyEfektif.situasi))
       : fallback(bodyEfektif);
-    if (grounded.error === "quota") local.sumber = "Fallback lokal: kuota Gemini habis";
-    else if (grounded.error === "missing_key") local.sumber = "Fallback lokal: GEMINI_API_KEY belum diatur";
-    else if (grounded.error) local.sumber = "Fallback lokal: pencarian AI tidak tersedia";
+    local.sumber = "Fallback lokal: Gemini tidak merespons; hasil memakai aturan dan kurasi lokal";
     return NextResponse.json(local);
   } catch {
     return NextResponse.json({ error: "Gagal membuat saran" }, { status: 500 });

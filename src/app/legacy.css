@@ -1147,6 +1147,13 @@
         .saku-item b{font:400 19px "Cormorant Garamond",serif}
         .saku-item small{color:var(--mut)}
         .saku-item button{justify-self:start;border:0;background:none;color:var(--red);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+        .saku-data-tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px;padding:12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,#fff 42%,transparent)}
+        .saku-data-tools button{min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--red);font-size:12px;cursor:pointer}
+        .saku-data-tools small{flex-basis:100%;color:var(--mut);line-height:1.5}
+        .roleplay-direction{border-left:3px solid var(--gold);padding:10px 12px}
+        .turn .translation{display:block;margin-top:8px;opacity:.82;font:400 13px/1.5 "Plus Jakarta Sans",sans-serif}
+        .score-explainer{font-size:12px}
+        .privacy-note{margin:10px 4px 14px;padding:10px 12px;border-left:2px solid var(--gold);font-size:11px;line-height:1.5}
         .mastery{display:grid;gap:10px;margin:20px 0}
         .mastery .barline{grid-template-columns:110px 1fr 34px}
         .close{position:sticky;top:0;float:right;border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:40px;padding:6px 14px}

@@ -45,7 +45,11 @@ function isDirected(text: string, phrase: string): boolean {
   const start = words.findIndex((_, index) => parts.every((part, offset) => words[index + offset] === part));
   if (start < 0) return false;
   const around = words.slice(Math.max(0, start - 3), Math.min(words.length, start + parts.length + 3));
-  return around.some((word) => TARGET_CUES.has(word) || RUDE_ADDRESS.includes(word)) || REPORTED_SPEECH.test(text);
+  const precedingWords = words.slice(0, start).join(" ");
+  const minangHostileVocative = /\b(?:indak|ndak|nda|tak)\s+nio\b.*\b(?:den|aden|ambo)\b(?:\s+(?:doh|do))?\s*$/.test(precedingWords);
+  return around.some((word) => TARGET_CUES.has(word) || RUDE_ADDRESS.includes(word))
+    || REPORTED_SPEECH.test(text)
+    || minangHostileVocative;
 }
 
 export function detectAbusiveLanguage(value: string): string[] {

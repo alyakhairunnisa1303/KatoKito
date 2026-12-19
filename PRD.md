@@ -1,4 +1,4 @@
-# PRD — RasoAI v4.1 (Final Implemented Master)
+# PRD — KatoKito v4.1 (Final Implemented Master)
 
 **_asisten etika tutur, bedah pituah, dan simulator kato nan ampek_**
 
@@ -16,7 +16,7 @@
 
 ## 1. Ringkasan Eksekutif
 
-RasoAI adalah “Mamak Digital” dua arah: membantu generasi muda Minang **meracik ucapan sopan** sesuai Kato Nan Ampek, **membedah makna pituah/petatah-petitih**, dan **melatih etika tutur** lewat simulasi percakapan sebelum dipraktikkan di kehidupan nyata.
+KatoKito adalah “Mamak Digital” dua arah: membantu generasi muda Minang **meracik ucapan sopan** sesuai Kato Nan Ampek, **membedah makna pituah/petatah-petitih**, dan **melatih etika tutur** lewat simulasi percakapan sebelum dipraktikkan di kehidupan nyata.
 
 Nilai inti: budaya bukan sekadar hiasan visual. Aturan Kato Nan Ampek dan petatah-petitih kurasi menjadi **algoritma solusi inti** yang disuntikkan ke prompt AI, divalidasi keluarannya, dan ditampilkan secara transparan kepada pengguna melalui panel **Dapur AI**.
 
@@ -38,7 +38,7 @@ Bahasa Minangkabau dan tradisi lisan tergerus oleh pergeseran bahasa di perkotaa
 
 ### 2.3 Solusi
 
-RasoAI menyediakan satu alur tanpa login:
+KatoKito menyediakan satu alur tanpa login:
 
 - **Tanyo Momen**: utilitas instan untuk membuat 2 opsi kalimat.
 - **Latihan / Roleplay**: evaluator aktif dengan skor, diff-checker, dan balasan karakter.
@@ -71,7 +71,7 @@ RasoAI menyediakan satu alur tanpa login:
 ## 5. Arsitektur 3+1 Mode
 
 ```text
-Beranda RasoAI — Zero Friction
+Beranda KatoKito — Zero Friction
 ├── Tab 1: Tanyo Momen (default)
 │   ├── Input situasi, chip cepat, lawan bicara, saluran
 │   ├── Dapur AI: proses generator tampil bertahap
@@ -92,7 +92,7 @@ Beranda RasoAI — Zero Friction
 │   └── Saran respons sopan + salin/TTS/simpan
 │
 └── Drawer: Saku Adat
-    ├── localStorage: rasoai_saku_v1
+    ├── localStorage: katokito_saku_v1
     ├── Koleksi kalimat & kosakata
     └── Bar penguasaan 4 Kato Nan Ampek
 ```
@@ -290,7 +290,7 @@ Dapur AI adalah panel wajib pada ketiga mode. Tujuannya membuat pengguna melihat
 
 **Penyimpanan**
 
-- Key localStorage: `rasoai_saku_v1`.
+- Key localStorage: `katokito_saku_v1`.
 - Maksimal 60 item terakhir.
 - Item: `id`, `teks`, `arti`, `jenis` (`kalimat`/`kosakata`), `kato`, `waktu`.
 
@@ -472,7 +472,7 @@ Semua endpoint menerima dan mengembalikan JSON. Jika `GEMINI_API_KEY` tidak ters
 
 ### 10.3 Komponen Kunci
 
-- Header dengan logo RasoAI dan tombol Saku Adat.
+- Header dengan logo KatoKito dan tombol Saku Adat.
 - Tab bar dengan tiga mode utama.
 - Kartu form dan kartu hasil dengan shadow lembut.
 - Badge Kato Nan Ampek.
@@ -484,7 +484,7 @@ Semua endpoint menerima dan mengembalikan JSON. Jika `GEMINI_API_KEY` tidak ters
 
 ### 10.4 Footer Wajib
 
-> RasoAI adalah kawan baraja sebelum turun ke medan nan bapaneh. Validasi adat tertinggi tetap pada Niniak Mamak & LKAAM.
+> KatoKito adalah kawan baraja sebelum turun ke medan nan bapaneh. Validasi adat tertinggi tetap pada Niniak Mamak & LKAAM.
 
 ---
 
@@ -691,3 +691,16 @@ Alur Live Demo 3 Menit
  * Menit 2 — Latihan / Diff-Checker: Sengaja ucapkan/ketik kalimat kurang santun ("Makasi ya Mak, utang budi den") → Tunjukkan skor turun ke 45/100 dan Diff-Checker menandai den (merah) → ambo (hijau). Ulangi dengan saran AI → skor melonjak ke 94/100.
  * Menit 3 — Bedah Pituah & Penutup: Tempel 1 kiasan Minang → AI membedah makna tersirat & nuansanya. Tutup dengan penegasan: "Sesuai Pasal 2 Ayat 3, budaya Minangkabau di KatoKito bukan dekorasi visual, melainkan algoritma solusi utama untuk menjaga bahasa dan etika tutur kita."
 Dokumen PRD final ini sudah lengkap dari masalah sampai teknis. Selamat mengeksekusi—semoga KatoKito pulang membawa juara!
+
+---
+
+## Implementation alignment — KatoKito
+
+Catatan ini melengkapi spesifikasi awal agar nama dan alur sesuai dengan aplikasi sekarang.
+
+- Nama produk dan asisten: **KatoKito**. Nama lama pada materi desain bukan nama aplikasi.
+- Penyimpanan Saku Adat memakai key katokito_saku_v1 di localStorage; tidak ada sinkronisasi cloud. Pengguna dapat membuat dan memulihkan berkas cadangan JSON dari drawer.
+- Gemini bersifat opsional. Model dipilih dengan ID API yang tersedia di akun; key hanya disimpan di .env.local server-side. Tidak ada Google Search grounding.
+- Kosa kata dari MinangNLP hanya petunjuk padanan kata. Ia tidak memvalidasi ragam, kesantunan, atau makna adat. Klaim pituah tanpa rujukan yang cocok harus berstatus belum terverifikasi.
+- Contoh evaluator dan bahan peninjauan ada di docs/evaluation-cases.json serta docs/minang-speaker-review.md. Status ragam tetap menunggu validasi penutur sampai peninjauan nyata dicatat.
+- Dalam Roleplay, pengguna berbicara sebagai dirinya sendiri; karakter berbicara sebagai lawan bicara terpilih. Skor adalah panduan belajar, bukan penilaian adat baku.

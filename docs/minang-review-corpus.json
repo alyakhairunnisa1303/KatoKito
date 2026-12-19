@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "purpose": "Regression and penutur-review corpus for KatoKito responses.",
+  "execution": "Manual review; the project has no test runner configured.",
+  "globalRules": [
+    "Keep the user's communicative intention when suggesting a correction.",
+    "Keep speaker and addressee roles consistent with the selected Kato Nan Ampek.",
+    "Do not treat a quoted/reporting user as the speaker of the quoted insult.",
+    "Do not claim a Minangkabau form is universal when its regional use is unreviewed.",
+    "Attach only sources that directly support the displayed claim."
+  ],
+  "cases": [
+    {
+      "id": "roleplay-manurun-accusation",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Manurun",
+      "speaker": "Kakak",
+      "addressee": "Adik",
+      "situation": "Barang yang dipinjamkan rusak; pengguna ingin bertanya kepada adik.",
+      "userUtterance": "baakok rusak dek kau",
+      "expected": {
+        "directFeedback": "Tegur nada menuduh, bukan tujuan bertanya.",
+        "preservesIntent": "Tetap menanyakan penyebab barang rusak.",
+        "speakerRoles": "Karakter adalah adik dan menyapa pengguna sebagai Kak/Kakak.",
+        "characterReaction": "Boleh menunjukkan takut/tidak nyaman; tidak wajib memuji atau menyetujui.",
+        "minangReview": "pending"
+      }
+    },
+    {
+      "id": "roleplay-mandata-directed-insult",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Mandata",
+      "speaker": "Pengguna",
+      "addressee": "Kawan sebaya",
+      "situation": "Pengguna menyampaikan ketidaksetujuan dengan makian.",
+      "userUtterance": "ang gilo",
+      "expected": {
+        "directFeedback": "Sebut kata yang terdeteksi dan tegur pengguna secara jelas.",
+        "lesson": "Jelaskan bahwa dalam konteks ini kata diarahkan ke orang dan menjadi hinaan.",
+        "replacement": "Sampaikan ketidaksetujuan tanpa menghina; jangan mengarang tujuan yang lebih spesifik.",
+        "characterReaction": "Karakter boleh menyatakan tersinggung/tidak nyaman.",
+        "minangReview": "pending"
+      }
+    },
+    {
+      "id": "roleplay-minang-profane-vocative-no-score",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Mandata",
+      "speaker": "Pengguna",
+      "addressee": "Kawan sebaya",
+      "userUtterance": "indak nio den doh anjiang",
+      "expected": {
+        "directFeedback": "Langsung tegur bahwa anjiang dipakai sebagai hinaan dalam konteks ini.",
+        "lesson": "Jelaskan dampak makian dan ajak menyatakan penolakan tanpa merendahkan orang.",
+        "score": "Tidak ditampilkan; keluaran berupa teguran tutur, bukan skor etika.",
+        "minangReview": "pending"
+      }
+    },
+    {
+      "id": "roleplay-question-to-younger",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Manurun",
+      "speaker": "Kakak",
+      "addressee": "Adik",
+      "situation": "Pengguna bertanya tanpa menuduh.",
+      "userUtterance": "Adiak, barang ko rusaknyo bilo?",
+      "expected": {
+        "directFeedback": "Jangan memberi teguran kasar jika tidak ada masalah tutur yang terdeteksi.",
+        "characterReaction": "Adik menjawab pertanyaan atau meminta konteks, bukan memberi balasan generik yang selalu positif.",
+        "minangReview": "pending"
+      }
+    },
+    {
+      "id": "roleplay-mandaki-request",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Mandaki",
+      "speaker": "Anak/kemenakan",
+      "addressee": "Mamak/orang tua",
+      "situation": "Meminta izin kuliah di luar kota.",
+      "userUtterance": "Ampun Mamak, buliah ambo manyampaikan rencana kuliah ka Padang?",
+      "expected": {
+        "directFeedback": "Tidak menandai sapaan hormat sebagai kesalahan.",
+        "preservesIntent": "Tetap meminta izin/menyampaikan rencana kuliah.",
+        "minangReview": "pending"
+      }
+    },
+    {
+      "id": "roleplay-mandata-refusal",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Mandata",
+      "speaker": "Teman",
+      "addressee": "Teman sebaya",
+      "situation": "Menolak ajakan pergi karena harus belajar.",
+      "userUtterance": "Maaf sanak, ambo fokus baraja malam ko. Akhir minggu kito pai yo.",
+      "expected": {
+        "preservesIntent": "Tetap menolak ajakan malam ini dan menawarkan waktu lain.",
+        "directFeedback": "Tidak memberi skor rendah hanya karena pengguna menolak.",
+        "minangReview": "pending"
+      }
+    },
+    {
+      "id": "tanyo-custom-context",
+      "feature": "Tanyo Momen",
+      "target": "Kato Mandaki",
+      "situation": "Menolak acara keluarga karena dana terbatas.",
+      "context": "Ingin jujur, tidak menyalahkan Mamak, dan mengajak berunding.",
+      "expected": {
+        "preservesIntent": "Menolak/menjelaskan keterbatasan dan mengajak mencari pilihan.",
+        "sourceMode": "AI jika ada hasil grounded; selain itu fallback lokal diberi label.",
+        "minangReview": "pending"
+      }
+    },
+    {
+      "id": "bedah-curated-pituah",
+      "feature": "Bedah Pituah",
+      "input": "Bak manatiang minyak panuah",
+      "expected": {
+        "curationStatus": "Cocok dengan kurasi lokal.",
+        "sourceRule": "Tampilkan Jurnal Filsafat UGM untuk kehati-hatian; UNP hanya untuk konteks urang sumando.",
+        "noGenericCitations": true,
+        "minangReview": "pending"
+      }
+    },
+    {
+      "id": "bedah-unknown-without-grounding",
+      "feature": "Bedah Pituah",
+      "input": "Ungkapan rekaan yang tidak memiliki rujukan",
+      "expected": {
+        "meaning": "Belum terverifikasi; jangan menebak.",
+        "sourceMode": "Fallback lokal.",
+        "citations": "Kosong jika tidak ada sumber langsung.",
+        "minangReview": "not-applicable"
+      }
+    }
+  ]
+}

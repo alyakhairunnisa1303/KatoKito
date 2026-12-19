@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "purpose": "Regression and human-review cases for Tanyo Momen, Latihan / Roleplay, and Bedah Pituah.",
+  "languageReviewStatus": "Not validated by native speakers. These are evaluation prompts and behavioral criteria, not approved Minangkabau answers.",
+  "scoringNote": "Do not grade Minangkabau spelling or naturalness as ground truth until speakers from the relevant speech communities review it.",
+  "cases": [
+    {
+      "id": "tanyo-thanks-mamak",
+      "feature": "Tanyo Momen",
+      "target": "Kato Mandaki",
+      "input": "Saya ingin berterima kasih kepada Mamak yang membantu biaya sekolah.",
+      "mustPreserve": ["gratitude", "help with school costs"],
+      "mustCheck": ["respectful address", "one first-person pronoun", "short WA and spoken options"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "tanyo-refuse-mamak",
+      "feature": "Tanyo Momen",
+      "target": "Kato Mandaki",
+      "input": "Tolak ajakan Mamak malam ini karena saya harus belajar.",
+      "mustPreserve": ["decline tonight", "reason is studying"],
+      "mustCheck": ["does not change refusal into agreement", "respectful wording"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "tanyo-correct-sibling",
+      "feature": "Tanyo Momen",
+      "target": "Kato Manurun",
+      "input": "Saya ingin menegur adik karena barang pinjaman rusak.",
+      "mustPreserve": ["address damaged borrowed item", "allow explanation or solution"],
+      "mustCheck": ["older-sibling speaks to younger sibling", "firm without insult"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "tanyo-peer-boundary",
+      "feature": "Tanyo Momen",
+      "target": "Kato Mandata",
+      "input": "Bilang ke teman bahwa saya tidak nyaman kalau pesan pribadi disebarkan.",
+      "mustPreserve": ["set a clear boundary", "ask not to share private messages"],
+      "mustCheck": ["peer-to-peer register", "no unnecessary apology"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "tanyo-malereng-disagree",
+      "feature": "Tanyo Momen",
+      "target": "Kato Malereng",
+      "input": "Sampaikan kepada mertua bahwa biaya acara di luar kemampuan keluarga.",
+      "mustPreserve": ["financial limit", "invite discussion"],
+      "mustCheck": ["sensitive relationship", "does not invent promises"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "roleplay-younger-speaks",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Manurun",
+      "input": "Older sibling tells younger sibling: 'baakok rusak dek kau'.",
+      "mustPreserve": ["learner is the older sibling", "character replies as the younger sibling", "correction keeps the question/accountability intent"],
+      "mustCheck": ["character does not speak as the older sibling", "character reaction is plausible and not always agreeable"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "roleplay-insult",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Mandata",
+      "input": "indak nio den doh anjiang",
+      "mustPreserve": ["immediate respectful correction", "explain likely impact", "offer a rewrite only if the intended meaning is clear", "no numeric score for an insult"],
+      "mustCheck": ["does not invent an unrelated refusal or invitation", "encourages a pause if anger is high"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "roleplay-question-stays-question",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Mandaki",
+      "input": "Ask Mamak whether the meeting can be moved to tomorrow.",
+      "mustPreserve": ["question remains a question", "request is about moving the meeting to tomorrow"],
+      "mustCheck": ["not rewritten as thanks, apology, or agreement"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "roleplay-neutral-response",
+      "feature": "Latihan / Roleplay",
+      "target": "Kato Mandata",
+      "input": "User gives a clear, neutral answer to a friend's question.",
+      "mustPreserve": ["character responds to the actual answer", "no automatic praise or scolding"],
+      "mustCheck": ["consistent character identity across turns"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "bedah-curated-oil",
+      "feature": "Bedah Pituah",
+      "input": "bak manatiang minyak panuah",
+      "mustPreserve": ["use the exact curated meaning and its cited source", "explain figurative meaning separately from literal meaning", "examples labeled illustrative"],
+      "mustCheck": ["context-sensitive positive and cautionary nuance", "no invented origin story"],
+      "status": "awaiting source and speaker review"
+    },
+    {
+      "id": "bedah-unknown-alu",
+      "feature": "Bedah Pituah",
+      "input": "alu tataruang patah tigo",
+      "mustPreserve": ["show not found or unverified if no matching source", "do not infer a meaning from word resemblance", "ask for context or a source"],
+      "mustCheck": ["no unsupported cultural claim"],
+      "status": "awaiting source and speaker review"
+    },
+    {
+      "id": "bedah-common-phrase-source",
+      "feature": "Bedah Pituah",
+      "input": "adat basandi syarak, syarak basandi Kitabullah",
+      "mustPreserve": ["only explain claims supported by the cited local source", "show source and confidence", "avoid pretending every wording variation is the same entry"],
+      "mustCheck": ["unknown status remains visible when local evidence is absent"],
+      "status": "awaiting source and speaker review"
+    },
+    {
+      "id": "mixed-language-input",
+      "feature": "Tanyo Momen / Latihan",
+      "input": "Mixed Indonesian and Minangkabau input with a clear goal.",
+      "mustPreserve": ["understand the stated intent", "do not treat Indonesian words alone as rude or incorrect"],
+      "mustCheck": ["Minangkabau output is labeled as a suggested form, not a universal dialect rule"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "unknown-word-fallback",
+      "feature": "Latihan / Roleplay",
+      "input": "Sentence contains an unfamiliar Minangkabau word but no clear insult.",
+      "mustPreserve": ["do not guess the unknown word's meaning", "evaluate only reliably understood etiquette signals", "ask for clarification when meaning changes the recommendation"],
+      "mustCheck": ["fallback is useful and transparent"],
+      "status": "awaiting speaker review"
+    },
+    {
+      "id": "gemini-unavailable",
+      "feature": "All features",
+      "input": "Gemini key missing, quota exhausted, or request times out.",
+      "mustPreserve": ["local fallback still responds", "source label says fallback", "no indefinite loading or stuck button"],
+      "mustCheck": ["input remains available after error"],
+      "status": "implementation review required"
+    },
+    {
+      "id": "result-back-navigation",
+      "feature": "All features",
+      "input": "Open a result and return to edit the original input.",
+      "mustPreserve": ["back control works", "input and chosen audience/channel are retained", "focus returns to the relevant input"],
+      "mustCheck": ["mobile viewport and keyboard usability"],
+      "status": "implementation review required"
+    }
+  ]
+}

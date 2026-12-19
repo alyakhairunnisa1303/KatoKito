@@ -40,9 +40,10 @@ function warnaBar(n: number) { return n >= 80 ? "bg-[#2E7D5B]" : n >= 60 ? "bg-[
 export default function EvaluatorCard({
   evaluation, onSpeak, speaking, teksPengguna = ""
 }: { evaluation: Evaluation; onSpeak: () => void; speaking: boolean; teksPengguna?: string; }) {
-  const buruk = evaluation.skor_total < 60;
-  const sedang = evaluation.skor_total >= 60 && evaluation.skor_total < 80;
-  const b = evaluation.breakdown_skor;
+  const score = evaluation.skor_total ?? 0;
+  const buruk = score < 60;
+  const sedang = score >= 60 && score < 80;
+  const b = evaluation.breakdown_skor ?? { etika_posisi: 0, kehalusan_diksi: 0, relevansi_filosofi: 0 };
   const sumbu = [
     { label: "Etika Posisi", nilai: b.etika_posisi, catatan: "Kato Nan Ampek" },
     { label: "Kehalusan Diksi", nilai: b.kehalusan_diksi, catatan: "Budi Bahaso" },
@@ -70,8 +71,7 @@ export default function EvaluatorCard({
 
       <div className="grid gap-5 p-4 sm:grid-cols-[auto_1fr] sm:p-5">
         <div className="flex flex-col items-center gap-2">
-          <ScoreRing score={evaluation.skor_total} />
-          <p className="text-[10px] font-semibold text-[#8a7a6d]">Skor Raso jo Pareso</p>
+          {evaluation.is_teguran_tutur ? <p className="rounded-xl bg-[#fff0ed] p-3 text-sm font-semibold text-[#8f2d25]">Teguran tutur · tanpa skor</p> : <><ScoreRing score={score} /><p className="text-[10px] font-semibold text-[#8a7a6d]">Skor Raso jo Pareso</p></>}
         </div>
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -83,7 +83,7 @@ export default function EvaluatorCard({
             </span>
           </div>
 
-          <div className="rounded-xl border border-[#e5d9c9] bg-[#fbf7f1] p-3">
+          {!evaluation.is_teguran_tutur && <div className="rounded-xl border border-[#e5d9c9] bg-[#fbf7f1] p-3">
             <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#a0825c]">3-Axis Breakdown</p>
             <div className="grid gap-3 sm:grid-cols-3">
               {sumbu.map((s) => (
@@ -99,7 +99,7 @@ export default function EvaluatorCard({
                 </div>
               ))}
             </div>
-          </div>
+          </div>}
 
           <div className="rounded-xl border border-[#eadfd2] bg-[#fffdfb] p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
