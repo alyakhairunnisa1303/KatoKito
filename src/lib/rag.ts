@@ -1,6 +1,7 @@
-﻿import { buildKnowledgeContext, KATO_NAN_AMPEK, PETATAH_PETITIH, pickPetatah, normalizeKatoName } from "@/data/knowledge";
+﻿import { buildKnowledgeContext as _b, KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_RUJUKAN, pickPetatah as _pick, normalizeKatoName } from "@/data/knowledge";
+import type { KatoType } from "@/data/knowledge";
 
-export const RAG_CONTEXT = buildKnowledgeContext();
+export const RAG_CONTEXT = _b();
 
 export function extractJson<T>(text: string): T | null {
   const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
@@ -18,7 +19,7 @@ export async function callGeminiJSON(system: string, prompt: string): Promise<un
   const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
   if (!apiKey) return null;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -30,9 +31,9 @@ export async function callGeminiJSON(system: string, prompt: string): Promise<un
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: {
-            temperature: 0.25,
+            temperature: 0.2,
             topP: 0.85,
-            maxOutputTokens: 900,
+            maxOutputTokens: 1000,
             responseMimeType: "application/json"
           }
         })
@@ -49,23 +50,42 @@ export async function callGeminiJSON(system: string, prompt: string): Promise<un
   }
 }
 
+export function normalize(s: string) {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, " ").replace(/\s+/g, " ").trim();
+}
+
 export function validPetatah(teks: string, context: string): string {
-  const set = new Set(PETATAH_PETITIH.map((p) => p.teks.toLowerCase()));
-  if (teks && set.has(teks.toLowerCase().trim())) return teks.trim();
+  const set = new Set(PETATAH_PETITIH.map((p) => normalize(p.teks)));
+  if (teks && set.has(normalize(teks))) {
+    const hit = PETATAH_PETITIH.find((p) => normalize(p.teks) === normalize(teks));
+    return hit ? hit.teks : teks.trim();
+  }
   return pickPetatah(context).teks;
 }
 
-export function normalize(s: string) {
-  return s.toLowerCase().replace(/[^\p{L}\p{N}\s'’]/gu, " ").replace(/\s+/g, " ").trim();
-}
-
-export function guessKato(lawan: string): string {
+export function guessKato(lawan: string): KatoType {
   const l = lawan.toLowerCase();
-  if (l.includes("mamak") || l.includes("ortu") || l.includes("orang tua") || l.includes("guru") || l.includes("tetua") || l.includes("bapak") || l.includes("ibu") || l.includes("uni") || l.includes("uda")) return "Kato Mandaki";
-  if (l.includes("adik") || l.includes("kemenakan") || l.includes("anak")) return "Kato Manurun";
-  if (l.includes("sebaya") || l.includes("kawan") || l.includes("teman")) return "Kato Mandata";
-  if (l.includes("mertua") || l.includes("mintuo") || l.includes("besan") || l.includes("sumando") || l.includes("penghulu")) return "Kato Malereng";
+  if (l.match(/mamak|ortu|orang tua|ayah|ibu|bapak|uni|uda|guru|tetua|niniak|penghulu|\bpak\b|\bbuk\b|\bmak\b/)) return "Kato Mandaki";
+  if (l.match(/adik|kemenakan|anak|keponakan/)) return "Kato Manurun";
+  if (l.match(/sebaya|kawan|teman|sahabat|kolega/)) return "Kato Mandata";
+  if (l.match(/mertua|mintuo|besan|sumando|ipar/)) return "Kato Malereng";
   return "Kato Mandaki";
 }
 
-export { KATO_NAN_AMPEK, PETATAH_PETITIH, pickPetatah, normalizeKatoName };
+export function findKosakata(teks: string, limit = 6) {
+  const n = normalize(teks);
+  const toks = new Set(n.split(" "));
+  const hits = KOSAKATA.filter((k) => {
+    const kk = normalize(k.kata);
+    if (kk.includes("/")) return kk.split("/").some((p) => toks.has(p.trim()) || n.includes(p.trim()));
+    if (kk.includes(" ")) return n.includes(kk);
+    return toks.has(kk);
+  });
+  return hits.slice(0, limit);
+}
+
+export function pickPetatah(context: string) {
+  return _pick(context);
+}
+
+export { KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_RUJUKAN, normalizeKatoName };

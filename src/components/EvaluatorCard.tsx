@@ -142,8 +142,10 @@ export default function EvaluatorCard({
           </div>
 
           {evaluation.catatan && <p className="text-[11px] italic text-[#9a8b7c]">{evaluation.catatan}</p>}
+          {evaluation.rujukan && evaluation.rujukan.length > 0 && <p className="text-[10px] text-[#8a7a6d]">Rujukan: {evaluation.rujukan.join(' · ')}</p>}
         </div>
       </div>
     </section>
   );
 }
+

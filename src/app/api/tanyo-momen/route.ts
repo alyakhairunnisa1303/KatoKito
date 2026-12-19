@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, guessKato, pickPetatah, RAG_CONTEXT, validPetatah, KATO_NAN_AMPEK, normalize, normalizeKatoName } from "@/lib/rag";
+import { callGeminiJSON, guessKato, pickPetatah, RAG_CONTEXT, validPetatah, KATO_NAN_AMPEK, normalize, normalizeKatoName, findKosakata, SUMBER_RUJUKAN } from "@/lib/rag";
 
 export const runtime = "nodejs";
 
@@ -11,6 +11,7 @@ type TanyoOut = {
   opsi_kalimat: { tipe: string; teks_minang: string; arti_indonesia: string }[];
   kosakata_kunci: { kata: string; arti: string; catatan: string }[];
   petatah_petitih: { teks: string; makna: string };
+  rujukan?: string[];
   sumber?: string;
 };
 
@@ -42,10 +43,17 @@ function fallback(body: Req): TanyoOut {
     artiHalus = "Mohon maaf Mak, terima kasih sudah diajak. Saya sangat menghargai, namun kali ini saya belum bisa ikut. Semoga lain waktu saya bisa bersama.";
   } else if (s.includes("pendapat") || s.includes("usul") || s.includes("acara")) {
     ringkas = "Mohon Mak, manuruik ambo eloknyo kito bicarokan dulu basamo.";
-    halus = "Ampun Mak, rancak bana usua tu. Wak ambo badao saketek, eloknyo kito rundiangan dulu basamo supayo pas untuak sadonyo.";
+    halus = "Ampun Mak, rancak bana usua tu. Wak ambo badao saketek, eloknyo kito rundingan dulu basamo supayo pas untuak sadonyo.";
     artiRingkas = "Mohon Mak, menurut saya sebaiknya kita bicarakan dulu bersama.";
     artiHalus = "Mohon maaf Mak, usul itu sangat baik. Saya hanya menyampaikan sedikit, sebaiknya kita rundingkan dulu bersama supaya pas untuk semuanya.";
   }
+
+  const kosa = findKosakata(`${ringkas} ${halus}`);
+  const kosakata_kunci = (kosa.length ? kosa : [
+    { kata: "ambo", arti: "saya (halus/merendah)", catatan: "Dipakai saat mandaki/malereng, bukan 'awak/den'." },
+    { kata: "buliah", arti: "boleh/minta izin", catatan: "Penanda sopan saat meminta atau menyampaikan." },
+    { kata: "mohon/ampun", arti: "permisi/maaf hormat", catatan: "Pembuka tutur hormat ke yang dituakan." }
+  ]).slice(0, 5).map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan }));
 
   return {
     target_kato: target,
@@ -54,13 +62,10 @@ function fallback(body: Req): TanyoOut {
       { tipe: "Ringkas (Chat WA)", teks_minang: ringkas, arti_indonesia: artiRingkas },
       { tipe: "Halus (Lisan)", teks_minang: halus, arti_indonesia: artiHalus }
     ],
-    kosakata_kunci: [
-      { kata: "ambo", arti: "saya (halus/merendah)", catatan: "Dipakai saat mandaki/malereng, bukan 'awak/den'." },
-      { kata: "buliah", arti: "boleh/minta izin", catatan: "Penanda sopan saat meminta atau menyampaikan." },
-      { kata: "mohon/ampun", arti: "permisi/maaf hormat", catatan: "Pembuka tutur hormat ke yang dituakan." }
-    ],
+    kosakata_kunci,
     petatah_petitih: { teks: p.teks, makna: p.makna },
-    sumber: "Aturan kurasi lokal + Mini-RAG"
+    rujukan: SUMBER_RUJUKAN,
+    sumber: "Aturan kurasi lokal + Mini-RAG (Kamus/ABS-SBK)"
   };
 }
 
@@ -73,11 +78,11 @@ export async function POST(req: NextRequest) {
 Tugas: hasilkan kalimat Minang yang sopan sesuai Kato Nan Ampek untuk situasi nyata pengguna.
 
 ATURAN WAJIB:
-1. Gunakan HANYA pengetahuan dari KONTEKS KURASI. DILARANG mengarang petatah-petitih baru.
+1. Gunakan HANYA pengetahuan dari KONTEKS KURASI (disusun dari rujukan Kamus Minangkabau-Indonesia Balai Bahasa Sumbar, KBBI, dan Kato Nan Ampek/petatah-petitih LKAAM-BAM). DILARANG mengarang petatah-petitih baru.
 2. Bahasa Minang harus natural (bukan terjemahan kaku). Pakai partikel wajar: yo, lah, kok, se, ndak/indak, alah, ka, di, untuak.
 3. Pilih target_kato sesuai lawan bicara: orang tua/mamak/tetua/guru -> Kato Mandaki; adik/anak -> Kato Manurun; kawan sebaya -> Kato Mandata; mertua/besan/sumando/penghulu -> Kato Malereng.
 4. Beri 2 opsi: "Ringkas (Chat WA)" (singkat, tetap sopan) dan "Halus (Lisan)" (lebih lengkap, sangat hormat).
-5. kosakata_kunci 3-5 item: kata Minang penting dari kalimatmu, dengan arti dan catatan etika pakainya.
+5. kosakata_kunci 3-5 item: kata Minang penting dari kalimatmu, dengan arti dan catatan etika pakainya (makna harus sesuai kamus/konteks kurasi).
 6. petatah_petitih.teks HARUS persis salah satu dari daftar kurasi.
 7. Keluarkan HANYA JSON valid.
 
@@ -105,8 +110,11 @@ FORMAT JSON:
         teks: validPetatah(out.petatah_petitih?.teks || "", `${body.situasi} ${body.lawanBicara} ${out.target_kato}`),
         makna: out.petatah_petitih?.makna || pickPetatah(body.situasi).makna
       };
-      out.kosakata_kunci = (out.kosakata_kunci || []).slice(0, 5);
-      out.sumber = out.sumber || "Gemini Flash + Mini-RAG";
+      const fromText = findKosakata(out.opsi_kalimat.map((o) => o.teks_minang).join(" "));
+      const kosa = (out.kosakata_kunci || []).slice(0, 5);
+      out.kosakata_kunci = (kosa.length >= 3 ? kosa : fromText.map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan }))).slice(0, 5);
+      out.rujukan = SUMBER_RUJUKAN;
+      out.sumber = "Gemini Flash + Mini-RAG (kurasi Kamus Balai Bahasa/LKAAM)";
       return NextResponse.json(out);
     }
 
@@ -115,4 +123,3 @@ FORMAT JSON:
     return NextResponse.json({ error: "Gagal membuat saran" }, { status: 500 });
   }
 }
-

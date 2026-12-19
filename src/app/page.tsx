@@ -17,7 +17,7 @@ type TanyoResult = {
   petatah_petitih: { teks: string; makna: string };
   sumber?: string;
 };
-type BedahResult = { ungkapan_asli: string; arti_harfiah: string; makna_tersirat: string; nuansa: string; saran_respons: string; sumber?: string; rujukan?: string; status_kurasi?: string; penjelasan_makna?: string };
+type BedahResult = { ungkapan_asli: string; arti_harfiah: string; makna_tersirat: string; nuansa: string; saran_respons: string; sumber?: string; rujukan_kurasi?: string; rujukan?: string[]; status_kurasi?: string; penjelasan_makna?: string };
 type Simpanan = { id: string; teks: string; arti?: string; jenis: "kalimat" | "kosakata"; kato: string; waktu: number };
 
 const SAKU_KEY = "rasoai_saku_v1";
@@ -539,6 +539,9 @@ export default function Home() {
     </main>
   );
 }
+
+
+
 
 
 

@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, pickPetatah, RAG_CONTEXT, normalize, PETATAH_PETITIH } from "@/lib/rag";
+import { callGeminiJSON, pickPetatah, RAG_CONTEXT, normalize, PETATAH_PETITIH, SUMBER_RUJUKAN } from "@/lib/rag";
 
 export const runtime = "nodejs";
 
@@ -11,7 +11,8 @@ type BedahOut = {
   nuansa: string;
   saran_respons: string;
   sumber?: string;
-  rujukan?: string;
+  rujukan_kurasi?: string;
+  rujukan?: string[];
   status_kurasi?: string;
   penjelasan_makna?: string;
 };
@@ -19,7 +20,7 @@ type BedahOut = {
 const normKata = (s: string) => normalize(s).replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
 
 function kataInti(s: string) {
-  const stop = new Set(["di", "dek", "jo", "ka", "ko", "nan", "si", "ba", "yang", "dan", "dari", "lah", "se", "saketek", "ateh", "untuak", "bi", "supayo"]);
+  const stop = new Set(["di", "dek", "jo", "ka", "ko", "nan", "si", "ba", "yang", "dan", "dari", "lah", "se", "saketek", "ateh", "untuak", "bia", "supayo", "indak", "ndak"]);
   return new Set(normKata(s).split(" ").filter((k) => k.length > 2 && !stop.has(k)).map((k) => k.replace(/(an|nyo|lah)$/, "")));
 }
 
@@ -52,7 +53,8 @@ function canonical(teks: string, saran?: string): BedahOut | null {
     nuansa: p.konteks.includes("malereng") ? "Teguran halus / Sindiran sopan" : p.konteks.includes("nasihat") ? "Nasihat / Pengingat Adat" : "Pesan Adat / Pengingat",
     saran_respons: saran || "Baik Mak/Uda, tarimo kasih ateh pituahnyo. InsyaAllah akan ambo jago elok-elok.",
     sumber: "KURASI LOKAL (terkunci) / makna tidak diubah AI",
-    rujukan: p.teks,
+    rujukan_kurasi: p.teks,
+    rujukan: [p.rujukan, ...SUMBER_RUJUKAN],
     status_kurasi: "cocok dengan petatah kurasi",
     penjelasan_makna: `Pituah ini mengajarkan: ${p.makna} Kiasan ini dipakai untuk mengingatkan dengan cara yang halus, agar pesan adat sampai tanpa menyinggung perasaan.`
   };
@@ -67,7 +69,7 @@ export async function POST(req: NextRequest) {
 
 ATURAN PALING PENTING:
 1. JIKA ungkapan pengguna ADA di KONTEKS KURASI, kamu WAJIB memakai arti dan makna yang PERSIS sama dari kurasi. DILARANG mengubah, merangkai ulang, atau menambah makna.
-2. Jika tidak ada di kurasi, bedah secara hati-hati berdasarkan kiasan Minang, tapi jangan mengarang petatah baru.
+2. Konteks kurasi disusun berdasarkan rujukan Kamus Minangkabau-Indonesia (Balai Bahasa Sumbar/Kemendikbudristek), KBBI, dan Kato Nan Ampek/petatah-petitih (LKAAM/BAM). Jangan mengarang petatah baru.
 3. arti_harfiah = apa yang tertulis. makna_tersirat = pesan sebenarnya. nuansa singkat.
 4. saran_respons: 1 kalimat Minang halus dengan 'ambo' dan sapaan hormat.
 5. Keluarkan HANYA JSON valid.
@@ -93,6 +95,8 @@ FORMAT JSON:
     if (out && out.makna_tersirat && out.saran_respons) {
       out.ungkapan_asli = body.teks;
       out.sumber = out.sumber || "Gemini Flash (di luar kurasi)";
+      out.rujukan = SUMBER_RUJUKAN;
+      out.status_kurasi = "di luar daftar kurasi (perkiraan hati-hati)";
       out.penjelasan_makna = out.penjelasan_makna || `Makna pituah ini: ${out.makna_tersirat} Gunakan penjelasan ini sebagai pegangan awal; validasi adat tetap pada Niniak Mamak & LKAAM.`;
       return NextResponse.json(out);
     }
@@ -105,12 +109,12 @@ FORMAT JSON:
       nuansa: "Pesan Adat / Pengingat",
       saran_respons: "Baik Mak/Uda, tarimo kasih ateh pituahnyo. InsyaAllah akan ambo jago elok-elok.",
       sumber: "Aturan kurasi lokal + Mini-RAG",
-      rujukan: p.teks,
-      status_kurasi: "di luar daftar — makna diperkirakan dari kiasan terdekat",
+      rujukan_kurasi: p.teks,
+      rujukan: [p.rujukan, ...SUMBER_RUJUKAN],
+      status_kurasi: "di luar daftar - makna diperkirakan dari kiasan terdekat",
       penjelasan_makna: `Makna pituah ini: ${p.makna} Karena ungkapan tidak ada di daftar kurasi, perlakukan penjelasan ini sebagai perkiraan; validasi adat tetap pada Niniak Mamak & LKAAM.`
     });
   } catch {
     return NextResponse.json({ error: "Gagal membedah" }, { status: 500 });
   }
 }
-

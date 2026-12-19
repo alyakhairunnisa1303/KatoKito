@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 type Mode = "tanyo" | "latihan" | "bedah";
 
 const ROLE: Record<Mode, { nama: string; tugas: string }> = {
-  tanyo: { nama: "Mamak Digital (Generator)", tugas: "Meracik 2 opsi kalimat sopan sesuai lawan bicara & Kato Nan Ampek." },
+  tanyo: { nama: "Mamak Digital (Generator)", tugas: "Meracik 2 opsi kalimat sopan sesuai lawan bicara & Kato Nan Ampek (rujukan kamus/kurasi)." },
   latihan: { nama: "Mamak Digital (Evaluator)", tugas: "Menilai tuturmu, mendeteksi kato, dan memberi koreksi diff merah→hijau." },
   bedah: { nama: "Mamak Digital (Penerjemah Adat)", tugas: "Menganalisis kiasan, mencocokkan makna kurasi, dan menyusun respons sopan." },
 };
@@ -12,19 +12,19 @@ const ROLE: Record<Mode, { nama: string; tugas: string }> = {
 const STEPS: Record<Mode, { label: string; aktif: string; selesai: string }[]> = {
   tanyo: [
     { label: "Membaca situasi & lawan bicara", aktif: "Mamak sedang membaca situasi yang kamu ketik...", selesai: "Situasi & lawan bicara terbaca." },
-    { label: "Mini-RAG: menyuntikkan 4 Kato + 20 petatah kurasi", aktif: "Mengambil aturan Kato Nan Ampek dari knowledge base...", selesai: "Knowledge base siap dipakai." },
+    { label: "Mini-RAG: 4 Kato + kamus kosa kata + 20 petatah kurasi", aktif: "Mengambil kamus/aturan Kato Nan Ampek dari knowledge base...", selesai: "Knowledge base (kamus + kurasi) siap dipakai." },
     { label: "AI meracik 2 opsi kalimat + kosakata", aktif: "Menyusun kalimat Ringkas (WA) dan Halus (Lisan)...", selesai: "2 opsi kalimat tersusun." },
     { label: "Guardrail: validasi JSON & petatah", aktif: "Memeriksa struktur JSON dan memastikan petatah dari kurasi...", selesai: "Validasi selesai; petatah sah." },
   ],
   latihan: [
     { label: "Membaca kalimatmu + konteks skenario", aktif: "Mamak sedang membaca tutur yang kamu kirim...", selesai: "Kalimat & skenario terbaca." },
-    { label: "Mini-RAG: menyuntikkan aturan tutur & petatah", aktif: "Mengambil aturan Kato Nan Ampek sebagai rujukan penilaian...", selesai: "Rujukan adat termuat." },
+    { label: "Mini-RAG: aturan tutur + kamus kosa kata + petatah", aktif: "Mengambil kamus/aturan Kato Nan Ampek sebagai rujukan penilaian...", selesai: "Rujukan kamus & adat termuat." },
     { label: "AI menilai etika, skor 3-sumbu, diff-checker", aktif: "Menganalisis etika posisi, diksi, dan filosofi tutur...", selesai: "Skor & koreksi diksi terbentuk." },
     { label: "Guardrail: cek diksi benar-benar ada di teks", aktif: "Memverifikasi kata salah ada di kalimatmu dan petatah valid...", selesai: "Diff-checker tervalidasi." },
   ],
   bedah: [
     { label: "Membaca ungkapan/pesan yang kamu tempel", aktif: "Mamak sedang membaca pituah yang kamu tempel...", selesai: "Ungkapan terbaca." },
-    { label: "Mencocokkan ke 20 petatah kurasi", aktif: "Menganalisis kiasan & mencocokkan dengan daftar petatah kurasi...", selesai: "Kecocokan kurasi ditemukan." },
+    { label: "Mencocokkan ke 20 petatah kurasi (rujukan LKAAM/BAM)", aktif: "Menganalisis kiasan & mencocokkan dengan daftar petatah kurasi...", selesai: "Kecocokan kurasi ditemukan." },
     { label: "AI membedah arti harfiah, makna tersirat, nuansa", aktif: "Membedah arti kata, makna tersirat, dan nuansa adat...", selesai: "Makna terbaca dengan aman." },
     { label: "Guardrail: makna dikunci kurasi & susun respons", aktif: "Mengunci makna sesuai kurasi lalu merangkai respons sopan...", selesai: "Respons sopan siap." },
   ],
@@ -33,7 +33,7 @@ const STEPS: Record<Mode, { label: string; aktif: string; selesai: string }[]> =
 const SERIES: Record<Mode, string[][]> = {
   tanyo: [
     ["menapis kalimat", "memetakan niat", "mengenali nada"],
-    ["memilih kato", "membuka kurasi", "menandai logat"],
+    ["memilih kato", "membuka kamus", "menandai logat"],
     ["merangkai diksi", "menyesuaikan saluran", "menguji sopan"],
     ["memeriksa JSON", "memvalidasi petatah", "merapikan hasil"],
   ],
@@ -155,3 +155,4 @@ export default function DapurAI({ mode, loading, done, sumber, ms }: { mode: Mod
     </div>
   );
 }
+
