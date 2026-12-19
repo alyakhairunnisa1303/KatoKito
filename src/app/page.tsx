@@ -12,22 +12,36 @@ type Tab = "tanyo" | "latihan" | "bedah";
 type Turn = { peran: "karakter" | "kamu"; teks: string; terjemahan?: string };
 type TanyoResult = {
   target_kato: string; alasan_kato: string;
-  opsi_kalimat: { tipe: string; teks_minang: string; arti_indonesia: string }[];
+  opsi_kalimat: { tipe: string; teks_minang: string; fonetik_baca?: string; arti_indonesia: string }[];
   kosakata_kunci: { kata: string; arti: string; catatan: string }[];
+  do_dont?: { lakukan: string[]; hindari: string[] };
   petatah_petitih: { teks: string; makna: string };
+  rujukan?: string[];
   sumber?: string;
 };
 type BedahResult = { ungkapan_asli: string; arti_harfiah: string; makna_tersirat: string; nuansa: string; saran_respons: string; sumber?: string; rujukan_kurasi?: string; rujukan?: string[]; status_kurasi?: string; penjelasan_makna?: string };
 type Simpanan = { id: string; teks: string; arti?: string; jenis: "kalimat" | "kosakata"; kato: string; waktu: number };
 
-const SAKU_KEY = "rasoai_saku_v1";
-const QUICK_CHIPS = ["Terima kasih ke Mamak", "Minta maaf ke ortu", "Menolak halus"];
+const SAKU_KEY = "katoloka_saku_v1";
+const QUICK_CHIPS = [
+  "Terima kasih ke Mamak",
+  "Minta maaf ke ortu",
+  "Padanan gaul → Minang",
+  "Wisatawan: Pesan makan di Lapau"
+];
 const LAWAN = ["Mamak / Orang Tua", "Guru / Tetua", "Kawan Sebaya", "Adik / Kemenakan", "Mintuo / Besan"];
 const SALURAN = ["Chat WA", "Lisan Langsung", "Acara Adat"];
 
+const DEMO_AUDIO: Record<string, string> = {
+  "Tarimo kasih banyak yo Mak ateh bantuan Mamak ka ambo.": "/audio/demo-terimakasih.mp3",
+  "Ampun Mak, sabalun jo sasudahnyo ambo ucapkan tarimo kasih nan indak tahinggo ateh bantuan Mamak ka ambo.": "/audio/demo-terimakasih-halus.mp3",
+};
+
 function loadSaku(): Simpanan[] {
   if (typeof window === "undefined") return [];
-  try { return JSON.parse(localStorage.getItem(SAKU_KEY) || "[]"); } catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem(SAKU_KEY) || localStorage.getItem("rasoai_saku_v1") || "[]");
+  } catch { return []; }
 }
 function saveSaku(items: Simpanan[]) { localStorage.setItem(SAKU_KEY, JSON.stringify(items.slice(0, 60))); }
 
@@ -72,8 +86,8 @@ export default function Home() {
   const [situasi, setSituasi] = useState("");
   const [lawan, setLawan] = useState(LAWAN[0]);
   const [saluran, setSaluran] = useState(SALURAN[0]);
+  const [level, setLevel] = useState<"pemula" | "fasih">("pemula");
   const [tanyoLoading, setTanyoLoading] = useState(false);
-  const [tanyoStarted, setTanyoStarted] = useState(0);
   const [tanyoMs, setTanyoMs] = useState<number | undefined>();
   const [tanyo, setTanyo] = useState<TanyoResult | null>(null);
 
@@ -82,7 +96,6 @@ export default function Home() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [latihStarted, setLatihStarted] = useState(0);
   const [latihMs, setLatihMs] = useState<number | undefined>();
   const [evaluasi, setEvaluasi] = useState<Evaluation | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -92,7 +105,6 @@ export default function Home() {
   // bedah
   const [bedahInput, setBedahInput] = useState("");
   const [bedahLoading, setBedahLoading] = useState(false);
-  const [bedahStarted, setBedahStarted] = useState(0);
   const [bedahMs, setBedahMs] = useState<number | undefined>();
   const [bedah, setBedah] = useState<BedahResult | null>(null);
 
@@ -100,7 +112,20 @@ export default function Home() {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 1800); return () => clearTimeout(t); }, [toast]);
 
   const showToast = (m: string) => setToast(m);
-  const speak = useCallback((teks: string) => {
+  const speak = useCallback(async (teks: string) => {
+    const demo = DEMO_AUDIO[teks];
+    if (demo) {
+      try {
+        const audio = new Audio(demo);
+        setSpeaking(true);
+        await audio.play();
+        audio.onended = () => setSpeaking(false);
+        audio.onerror = () => { setSpeaking(false); };
+        // fallback if file missing will trigger error; also set timeout guard
+        setTimeout(() => { if (audio.paused) setSpeaking(false); }, 4000);
+        if (!audio.error) return;
+      } catch { /* fallback to TTS */ }
+    }
     if (typeof window === "undefined" || !("speechSynthesis" in window)) { showToast("TTS tidak didukung browser ini."); return; }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(teks);
@@ -135,23 +160,22 @@ export default function Home() {
 
   async function submitTanyo() {
     if (!situasi.trim() || tanyoLoading) return;
-    setTanyoLoading(true); setTanyo(null); setTanyoStarted(Date.now()); setTanyoMs(undefined);
+    setTanyoLoading(true); setTanyo(null); const started = Date.now(); setTanyoMs(undefined);
     try {
-      const res = await fetch("/api/tanyo-momen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ situasi, lawanBicara: lawan, saluran }) });
-      setTanyo(await res.json()); setTanyoMs(Date.now() - tanyoStarted);
+      const res = await fetch("/api/tanyo-momen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ situasi, lawanBicara: lawan, saluran, level }) });
+      setTanyo(await res.json()); setTanyoMs(Date.now() - started);
     } catch { showToast("Gagal memuat saran. Coba lagi."); } finally { setTanyoLoading(false); }
   }
 
   async function submitBedah() {
     if (!bedahInput.trim() || bedahLoading) return;
-    setBedahLoading(true); setBedah(null); setBedahStarted(Date.now()); setBedahMs(undefined);
+    setBedahLoading(true); setBedah(null); const started = Date.now(); setBedahMs(undefined);
     try {
       const res = await fetch("/api/bedah-pituah", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ teks: bedahInput }) });
-      setBedah(await res.json()); setBedahMs(Date.now() - bedahStarted);
+      setBedah(await res.json()); setBedahMs(Date.now() - started);
     } catch { showToast("Gagal membedah. Coba lagi."); } finally { setBedahLoading(false); }
   }
 
-  // latihan logic
   const giliran = turns.filter((t) => t.peran === "kamu").length;
   const bukaSkenario = (s: Scenario) => {
     setScenario(s);
@@ -165,12 +189,12 @@ export default function Home() {
     const pesan = (pesanOverride ?? input).trim();
     if (!pesan || !scenario || loading) return;
     if (giliran >= scenario.maxTurns) return;
-    setInput(""); setLoading(true); setEvaluasi(null); setLatihStarted(Date.now()); setLatihMs(undefined);
+    setInput(""); setLoading(true); setEvaluasi(null); const started = Date.now(); setLatihMs(undefined);
     try {
       const res = await fetch("/api/evaluate", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pesan, target: scenario.targetKato, lawanBicara: scenario.lawanBicara, situasi: scenario.situasi, persona: scenario.characterPersona, contohJawabanBaik: scenario.suggestedResponses[0], contohBalasanBaik: scenario.balasanBaik, contohBalasanBuruk: scenario.balasanBuruk }) });
       const data = (await res.json()) as Evaluation;
-      setEvaluasi(data); setLatihMs(Date.now() - latihStarted);
+      setEvaluasi(data); setLatihMs(Date.now() - started);
       setTurns((t) => [...t, { peran: "kamu", teks: pesan }, { peran: "karakter", teks: data.balasan_karakter }]);
       setTimeout(() => chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: "smooth" }), 80);
     } catch { setInput(pesan); showToast("Gagal menilai. Coba lagi."); } finally { setLoading(false); }
@@ -186,19 +210,19 @@ export default function Home() {
       <header className="sticky top-0 z-30 border-b border-[#e8ded1] bg-[#FAF8F5]/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <button type="button" onClick={() => { setTab("tanyo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex items-center gap-3 text-left">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#7A1C1C] font-display text-lg font-bold text-[#D4A017]">R</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#7A1C1C] font-display text-lg font-bold text-[#D4A017]">K</span>
             <span>
-              <span className="block font-display text-lg font-bold leading-none text-[#7A1C1C]">RasoAI</span>
-              <span className="block text-[10px] tracking-wide text-[#8a7a6d]">Mamak Digital — Kawan Baraja</span>
+              <span className="block font-display text-lg font-bold leading-none text-[#7A1C1C]">KatoLoka</span>
+              <span className="block text-[10px] tracking-wide text-[#8a7a6d]">Mamak Digital - Kawan Baraja</span>
             </span>
           </button>
           <button type="button" onClick={() => setSakuOpen(true)} className="flex items-center gap-2 rounded-full border border-[#dccdb8] bg-white px-4 py-2 text-xs font-bold text-[#6c5b4c] hover:bg-[#f7f1e8]">
-            <span aria-hidden>🎒</span> Saku Adat <span className="rounded-full bg-[#7A1C1C] px-1.5 py-0.5 text-[10px] text-white">{saku.length}</span>
+            <span aria-hidden>📚</span> Saku Adat <span className="rounded-full bg-[#7A1C1C] px-1.5 py-0.5 text-[10px] text-white">{saku.length}</span>
           </button>
         </div>
         <div className="mx-auto max-w-5xl px-4 pb-2">
           <div className="flex gap-1 overflow-x-auto rounded-xl bg-[#efe6d9] p-1">
-            {([["tanyo", "Tanyo Momen"], ["latihan", "Latihan / Roleplay"], ["bedah", "Bedah Pituah"]] as [Tab, string][]).map(([k, label]) => (
+            {([["tanyo", "Tanyo Momen"], ["latihan", "Latihan / Diff-Checker"], ["bedah", "Bedah Pituah"]] as [Tab, string][]).map(([k, label]) => (
               <button key={k} type="button" onClick={() => setTab(k)}
                 className={`whitespace-nowrap rounded-lg px-4 py-2.5 text-xs font-bold transition ${tab === k ? "bg-white text-[#7A1C1C] shadow-sm" : "text-[#7a6a5d] hover:text-[#4a3a30]"}`}>
                 {label}
@@ -207,17 +231,19 @@ export default function Home() {
           </div>
         </div>
       </header>
+
       <div className="relative mx-auto max-w-5xl px-4 py-6 sm:py-8">
         {tab === "tanyo" && (
           <section className="space-y-5">
             <div className="rounded-3xl border border-[#e5d9c9] bg-white p-5 card-shadow sm:p-6">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#B88412]">Tanyo Momen — Utilitas Instan</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#B88412]">Tanyo Momen - Utilitas Instan (Langsung Pakai, Tanpa Login)</p>
               <h1 className="mt-1 font-display text-2xl font-bold text-[#7A1C1C] sm:text-3xl">Apo nan nio sanak sampaikan?</h1>
-              <p className="mt-2 max-w-2xl text-sm text-[#6c5b4c]">Ceritakan situasinya. RasoAI bantu carikan kalimat Minang yang sopan sesuai lawan bicara dan Kato Nan Ampek.</p>
+              <p className="mt-2 max-w-2xl text-sm text-[#6c5b4c]">Untuk anak muda & perantau Minang yang ragu tutur. Ceritakan situasinya, KatoLoka carikan kalimat Minang sopan sesuai Kato Nan Ampek. <span className="text-[#8a7a6d]">(Bonus: ada preset wisatawan.)</span></p>
 
               <div className="mt-4 flex flex-wrap gap-2">
                 {QUICK_CHIPS.map((c) => (
-                  <button key={c} type="button" onClick={() => setSituasi(c)} className="rounded-full border border-[#dccdb8] bg-[#faf6ef] px-3 py-1.5 text-[11px] font-semibold text-[#6c5b4c] hover:border-[#D4A017] hover:bg-[#fff8e6]">{c}</button>
+                  <button key={c} type="button" onClick={() => { setSituasi(c); if (c.includes("Wisatawan")) { setLawan("Kawan Sebaya"); setSaluran("Lisan Langsung"); } }}
+                    className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold hover:border-[#D4A017] hover:bg-[#fff8e6] ${c.startsWith("Wisatawan") ? "border-[#d7e7dc] bg-[#f3faf6] text-[#2e6a53]" : "border-[#dccdb8] bg-[#faf6ef] text-[#6c5b4c]"}`}>{c}</button>
                 ))}
               </div>
 
@@ -227,7 +253,7 @@ export default function Home() {
                   className="mt-1.5 w-full resize-none rounded-xl border border-[#ddd0bf] bg-[#fffdfb] px-4 py-3 text-[15px] outline-none placeholder:text-[#b3a596] focus:border-[#7A1C1C] focus:ring-2 focus:ring-[#7A1C1C]/10" />
               </label>
 
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <label className="block">
                   <span className="text-xs font-bold text-[#5f5148]">Lawan bicara</span>
                   <select value={lawan} onChange={(e) => setLawan(e.target.value)} className="mt-1.5 w-full rounded-xl border border-[#ddd0bf] bg-white px-3 py-3 text-sm outline-none focus:border-[#7A1C1C]">
@@ -240,6 +266,16 @@ export default function Home() {
                     {SALURAN.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </label>
+                <div className="block">
+                  <span className="text-xs font-bold text-[#5f5148]">Level tampilan</span>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl bg-[#efe6d9] p-1">
+                    {(["pemula", "fasih"] as const).map((lv) => (
+                      <button key={lv} type="button" onClick={() => setLevel(lv)} className={`rounded-lg px-3 py-2.5 text-xs font-bold transition ${level === lv ? "bg-white text-[#7A1C1C] shadow-sm" : "text-[#7a6a5d]"}`}>
+                        {lv === "pemula" ? "Pemula" : "Fasih"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <button type="button" onClick={submitTanyo} disabled={!situasi.trim() || tanyoLoading}
@@ -255,6 +291,7 @@ export default function Home() {
                 <div className="rounded-2xl border border-[#e3cf9c] bg-[#fffaf0] p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-[#7A1C1C] px-3 py-1 text-[11px] font-bold text-white">{tanyo.target_kato}</span>
+                    <span className="rounded-full bg-[#f4e6b8] px-2.5 py-1 text-[10px] font-bold text-[#7a5a10]">Badge Kato Nan Ampek</span>
                     <span className="text-xs text-[#6c5b4c]">{tanyo.alasan_kato}</span>
                   </div>
                 </div>
@@ -264,28 +301,46 @@ export default function Home() {
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-[#9a7119]">{opsi.tipe}</p>
                       <div className="flex gap-1.5">
-                        <button type="button" onClick={() => copyText(opsi.teks_minang)} className="rounded-lg border border-[#e3d6c5] px-2.5 py-1.5 text-[11px] font-semibold text-[#6c5b4c] hover:bg-[#f7f1e8]">📋 Salin</button>
-                        <button type="button" onClick={() => speak(opsi.teks_minang)} className="rounded-lg border border-[#e3d6c5] px-2.5 py-1.5 text-[11px] font-semibold text-[#6c5b4c] hover:bg-[#f7f1e8]">🔊 Dengar</button>
+                        <button type="button" onClick={() => copyText(opsi.teks_minang)} className="rounded-lg border border-[#e3d6c5] px-2.5 py-1.5 text-[11px] font-semibold text-[#6c5b4c] hover:bg-[#f7f1e8]">Salin WA</button>
+                        <button type="button" onClick={() => speak(opsi.teks_minang)} className="rounded-lg border border-[#e3d6c5] px-2.5 py-1.5 text-[11px] font-semibold text-[#6c5b4c] hover:bg-[#f7f1e8]">Audio Contoh</button>
                       </div>
                     </div>
                     <p className="font-display text-[17px] leading-relaxed text-[#4a2d24]">
                       <GlossText text={opsi.teks_minang} glossary={tanyo.kosakata_kunci} />
                     </p>
+                    {level === "pemula" && opsi.fonetik_baca && (
+                      <p className="mt-2 rounded-lg bg-[#f8f2e8] px-3 py-2 text-[12px] text-[#6d5a3a]"><span className="font-bold text-[#9a7119]">Fonetik baca: </span>{opsi.fonetik_baca}</p>
+                    )}
                     <p className="mt-2 border-t border-[#eee4d8] pt-2 text-xs italic text-[#8a7a6d]">{opsi.arti_indonesia}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" onClick={() => simpan({ teks: opsi.teks_minang, arti: opsi.arti_indonesia, jenis: "kalimat", kato: tanyo.target_kato })}
-                        className="rounded-lg bg-[#f4ede3] px-3 py-1.5 text-[11px] font-bold text-[#7A1C1C] hover:bg-[#efe4d2]">＋ Simpan ke Saku Adat</button>
+                        className="rounded-lg bg-[#f4ede3] px-3 py-1.5 text-[11px] font-bold text-[#7A1C1C] hover:bg-[#efe4d2]">+ Simpan ke Saku Adat</button>
                       <button type="button" onClick={() => { setInput(opsi.teks_minang); setTab("latihan"); showToast("Kalimat dimuat ke Latihan. Pilih skenario lalu kirim."); }}
-                        className="rounded-lg bg-[#eef7f1] px-3 py-1.5 text-[11px] font-bold text-[#2E7D5B] hover:bg-[#e2f1e7]">▶ Latih Kalimat Ini</button>
+                        className="rounded-lg bg-[#eef7f1] px-3 py-1.5 text-[11px] font-bold text-[#2E7D5B] hover:bg-[#e2f1e7]">Latih Kalimat Ini</button>
                     </div>
                   </div>
                 ))}
 
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-[#d8e8dd] bg-[#f6fbf8] p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#2E7D5B]">Do (Lakukan)</p>
+                    <ul className="mt-2 space-y-1.5 text-xs text-[#3f5f50]">
+                      {(tanyo.do_dont?.lakukan || []).map((d, i) => <li key={i}>• {d}</li>)}
+                    </ul>
+                  </div>
+                  <div className="rounded-2xl border border-[#f0d6d3] bg-[#fff8f7] p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#B23A32]">Don&apos;t (Hindari)</p>
+                    <ul className="mt-2 space-y-1.5 text-xs text-[#7a4a46]">
+                      {(tanyo.do_dont?.hindari || []).map((d, i) => <li key={i}>• {d}</li>)}
+                    </ul>
+                  </div>
+                </div>
+
                 <div className="rounded-2xl border border-[#e5d9c9] bg-white p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#a0825c]">Kosakata kunci (klik untuk arti)</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#a0825c]">Kosakata kunci (klik untuk arti / simpan)</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {tanyo.kosakata_kunci.map((k, i) => (
-                      <button key={i} type="button" onClick={() => simpan({ teks: k.kata, arti: `${k.arti} — ${k.catatan}`, jenis: "kosakata", kato: tanyo.target_kato })}
+                      <button key={i} type="button" onClick={() => simpan({ teks: k.kata, arti: `${k.arti} - ${k.catatan}`, jenis: "kosakata", kato: tanyo.target_kato })}
                         className="group rounded-xl border border-[#e8ded1] bg-[#fdfaf6] px-3 py-2 text-left hover:border-[#D4A017]">
                         <span className="block text-sm font-bold text-[#7A1C1C]">{k.kata}</span>
                         <span className="block text-[11px] text-[#6c5b4c]">{k.arti}</span>
@@ -297,8 +352,10 @@ export default function Home() {
 
                 <div className="rounded-xl border-l-4 border-[#D4A017] bg-[#faf5ec] p-4">
                   <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#9a7119]">Petatah-Petitih (kurasi)</p>
-                  <p className="font-display text-[16px] font-semibold text-[#6b3f16]">“{tanyo.petatah_petitih.teks}”</p>
+                  <p className="font-display text-[16px] font-semibold text-[#6b3f16]">&quot;{tanyo.petatah_petitih.teks}&quot;</p>
                   <p className="mt-1 text-xs text-[#7a6a5d]">{tanyo.petatah_petitih.makna}</p>
+                  <p className="mt-2 text-[10px] text-[#8a7a6d]">Sumber: {tanyo.sumber}</p>
+                  {tanyo.rujukan && <p className="mt-1 text-[10px] text-[#8a7a6d]">Rujukan: {tanyo.rujukan.join(" · ")}</p>}
                 </div>
               </div>
             )}
@@ -308,9 +365,9 @@ export default function Home() {
           <section className="space-y-5">
             {!scenario && (
               <div className="rounded-3xl border border-[#e5d9c9] bg-white p-5 card-shadow sm:p-6">
-                <p className="text-xs font-bold uppercase tracking-widest text-[#B88412]">Latihan / Roleplay</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-[#B88412]">Latihan / Diff-Checker (Wow Factor)</p>
                 <h2 className="mt-1 font-display text-2xl font-bold text-[#7A1C1C]">Baraja Sabalun Turun ka Medan Nan Bapaneh</h2>
-                <p className="mt-2 text-sm text-[#6c5b4c]">Pilih skenario, balas sebagai kemenakan (ketik atau suara), lalu dapatkan Skor Raso jo Pareso + koreksi diksi.</p>
+                <p className="mt-2 text-sm text-[#6c5b4c]">Pilih skenario (1 giliran dramatis), balas sebagai kemenakan (ketik atau suara). KatoLoka akan menilai Skor Raso jo Pareso + Diff-Checker merah→hijau.</p>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {SCENARIOS.map((s) => (
                     <button key={s.id} type="button" onClick={() => bukaSkenario(s)} className="group flex flex-col rounded-2xl border border-[#e5d9c9] bg-[#fdfaf6] p-4 text-left transition hover:-translate-y-0.5 hover:border-[#D4A017] hover:shadow-md">
@@ -323,6 +380,7 @@ export default function Home() {
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         <span className="rounded-full bg-[#eef7f1] px-2 py-1 text-[10px] font-semibold text-[#2e7d5b]">{s.targetKato}</span>
                         <span className="rounded-full bg-[#f4ede3] px-2 py-1 text-[10px] font-semibold text-[#7a6a5d]">{s.lawanBicara.split("(")[0].trim()}</span>
+                        {s.maxTurns === 1 && <span className="rounded-full bg-[#fff0c9] px-2 py-1 text-[10px] font-semibold text-[#9a7119]">1 giliran demo</span>}
                       </div>
                     </button>
                   ))}
@@ -345,6 +403,7 @@ export default function Home() {
                     </div>
                   </div>
                   <p className="mt-3 rounded-xl bg-[#fbf7f1] px-3 py-2 text-xs text-[#6c5b4c]">{scenario.situasi}</p>
+                  <p className="mt-2 text-[11px] text-[#8a7a6d]"><span className="font-semibold text-[#7a6a5d]">Fokus belajar:</span> {scenario.tujuanBelajar}</p>
                 </div>
 
                 <div className="rounded-2xl border border-[#e5d9c9] bg-white card-shadow">
@@ -365,20 +424,29 @@ export default function Home() {
                     {giliran >= scenario.maxTurns ? (
                       <div className="rounded-xl bg-[#fffaf0] border border-[#e7c98a] p-4 text-center">
                         <p className="font-display text-lg font-bold text-[#7A1C1C]">Sesi selesai</p>
-                        <p className="mt-1 text-xs text-[#6c5b4c]">Sanak alah baraja {scenario.maxTurns} giliran. Pilih skenario lain atau ulangi.</p>
+                        <p className="mt-1 text-xs text-[#6c5b4c]">Sanak alah baraja {scenario.maxTurns} giliran. Lihat Skor Raso jo Pareso & diff-checker di bawah.</p>
                         <button type="button" onClick={() => bukaSkenario(scenario)} className="mt-3 rounded-lg bg-[#7A1C1C] px-4 py-2 text-xs font-bold text-white">Ulangi Skenario</button>
                       </div>
                     ) : (
-                      <div className="flex items-start gap-3">
-                        <VoiceInput onResult={(teks) => setInput(teks)} onFallback={fokusTeks} disabled={loading} />
-                        <div className="flex-1">
-                          <textarea ref={textRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); kirimLatihan(); } }}
-                            rows={2} disabled={loading} placeholder="Ketik balasan Minang... (atau pakai mikrofon)"
-                            className="w-full resize-none rounded-xl border border-[#ddd0bf] bg-white px-4 py-3 text-[15px] outline-none placeholder:text-[#b3a596] focus:border-[#7A1C1C] focus:ring-2 focus:ring-[#7A1C1C]/10 disabled:opacity-60" />
-                          <div className="mt-2 flex items-center justify-between gap-2">
-                            <p className="text-[10px] text-[#8a7a6d]">Hasil suara masuk ke sini — cek dulu lalu kirim.</p>
-                            <button type="button" onClick={() => kirimLatihan()} disabled={!input.trim() || loading}
-                              className="rounded-xl bg-[#7A1C1C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#8f2323] disabled:opacity-40">{loading ? "Menilai..." : "Kirim & Nilai"}</button>
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap gap-2">
+                          {scenario.suggestedResponses.map((s, i) => (
+                            <button key={i} type="button" onClick={() => setInput(s)} className="rounded-full border border-[#dccdb8] bg-white px-3 py-1.5 text-[10px] font-semibold text-[#6c5b4c] hover:bg-[#fff8e6]">
+                              {i === 0 ? "Coba: jawaban kurang pas" : "Coba: jawaban sopan"}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex items-start gap-3">
+                          <VoiceInput onResult={(teks) => setInput(teks)} onFallback={fokusTeks} disabled={loading} />
+                          <div className="flex-1">
+                            <textarea ref={textRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); kirimLatihan(); } }}
+                              rows={2} disabled={loading} placeholder="Ketik balasan Minang... (atau pakai mikrofon)"
+                              className="w-full resize-none rounded-xl border border-[#ddd0bf] bg-white px-4 py-3 text-[15px] outline-none placeholder:text-[#b3a596] focus:border-[#7A1C1C] focus:ring-2 focus:ring-[#7A1C1C]/10 disabled:opacity-60" />
+                            <div className="mt-2 flex items-center justify-between gap-2">
+                              <p className="text-[10px] text-[#8a7a6d]">Hasil suara masuk ke sini - cek dulu lalu kirim.</p>
+                              <button type="button" onClick={() => kirimLatihan()} disabled={!input.trim() || loading}
+                                className="rounded-xl bg-[#7A1C1C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#8f2323] disabled:opacity-40">{loading ? "Menilai..." : "Kirim & Nilai"}</button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -392,8 +460,8 @@ export default function Home() {
                   <div className="space-y-3">
                     <EvaluatorCard evaluation={evaluasi} onSpeak={() => speak(evaluasi.saran_kalimat_minang)} speaking={speaking} teksPengguna={teksTerakhir} />
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => simpan({ teks: evaluasi.saran_kalimat_minang, arti: "Kalimat saran dari evaluator", jenis: "kalimat", kato: evaluasi.target_kato })} className="rounded-lg bg-[#f4ede3] px-3 py-2 text-[11px] font-bold text-[#7A1C1C]">＋ Simpan saran ke Saku Adat</button>
-                      <button type="button" onClick={() => copyText(evaluasi.saran_kalimat_minang)} className="rounded-lg border border-[#e3d6c5] bg-white px-3 py-2 text-[11px] font-bold text-[#6c5b4c]">📋 Salin saran</button>
+                      <button type="button" onClick={() => simpan({ teks: evaluasi.saran_kalimat_minang, arti: "Kalimat saran dari evaluator", jenis: "kalimat", kato: evaluasi.target_kato })} className="rounded-lg bg-[#f4ede3] px-3 py-2 text-[11px] font-bold text-[#7A1C1C]">+ Simpan saran ke Saku Adat</button>
+                      <button type="button" onClick={() => copyText(evaluasi.saran_kalimat_minang)} className="rounded-lg border border-[#e3d6c5] bg-white px-3 py-2 text-[11px] font-bold text-[#6c5b4c]">Salin saran</button>
                     </div>
                   </div>
                 )}
@@ -401,12 +469,13 @@ export default function Home() {
             )}
           </section>
         )}
+
         {tab === "bedah" && (
           <section className="space-y-5">
             <div className="rounded-3xl border border-[#e5d9c9] bg-white p-5 card-shadow sm:p-6">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#B88412]">Bedah Pituah — Pahami Makna Tersirat</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#B88412]">Bedah Pituah - Pahami Makna Tersirat</p>
               <h2 className="mt-1 font-display text-2xl font-bold text-[#7A1C1C]">Apo makna di baliak kato tu?</h2>
-              <p className="mt-2 text-sm text-[#6c5b4c]">Tempel pesan WA dari urang tuo, atau petatah-petitih yang kamu dengar. RasoAI akan bedah makna, nuansa, dan saran respons sopan.</p>
+              <p className="mt-2 text-sm text-[#6c5b4c]">Tempel pesan WA dari urang tuo, atau petatah-petitih yang kamu dengar. KatoLoka akan bedah makna, nuansa, dan saran respons sopan.</p>
               <label className="mt-4 block">
                 <span className="text-xs font-bold text-[#5f5148]">Ungkapan / pesan adat</span>
                 <textarea value={bedahInput} onChange={(e) => setBedahInput(e.target.value)} rows={4} placeholder='Contoh: "Anak dipangku kamanakan dibimbiang" atau pesan WA dari Mamak...'
@@ -414,7 +483,7 @@ export default function Home() {
               </label>
               <div className="mt-3 flex flex-wrap gap-2">
                 {["Anak dipangku kamanakan dibimbiang", "Bajalan paliharo kaki, bakato paliharo lidah", "Alun takilek alah takalam"].map((c) => (
-                  <button key={c} type="button" onClick={() => setBedahInput(c)} className="rounded-full border border-[#dccdb8] bg-[#faf6ef] px-3 py-1.5 text-[10px] font-semibold text-[#6c5b4c] hover:bg-[#fff8e6]">{c.slice(0, 42)}…</button>
+                  <button key={c} type="button" onClick={() => setBedahInput(c)} className="rounded-full border border-[#dccdb8] bg-[#faf6ef] px-3 py-1.5 text-[10px] font-semibold text-[#6c5b4c] hover:bg-[#fff8e6]">{c.slice(0, 42)}...</button>
                 ))}
               </div>
               <button type="button" onClick={submitBedah} disabled={!bedahInput.trim() || bedahLoading}
@@ -429,7 +498,7 @@ export default function Home() {
               <div className="rise-in rounded-2xl border border-[#e5d9c9] bg-white p-5 card-shadow space-y-4">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#a0825c]">Ungkapan asli</p>
-                  <p className="mt-1 font-display text-lg font-semibold text-[#4a2d24]">“{bedah.ungkapan_asli}”</p>
+                  <p className="mt-1 font-display text-lg font-semibold text-[#4a2d24]">&quot;{bedah.ungkapan_asli}&quot;</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl bg-[#fbf7f1] p-3">
@@ -447,9 +516,9 @@ export default function Home() {
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ${bedah.status_kurasi?.includes("cocok") ? "bg-[#dff3e6] text-[#226b4c]" : "bg-[#fff0c9] text-[#9a7119]"}`}>{bedah.status_kurasi ? (bedah.status_kurasi.includes("cocok") ? "TERKUNCI KURASI" : "DI LUAR KURASI") : ""}</span>
                   </div>
                   <p className="mt-1 text-sm leading-relaxed text-[#5a3a36]">{bedah.makna_tersirat}</p>
-                  {bedah.rujukan && (
+                  {bedah.rujukan_kurasi && (
                     <p className="mt-2 border-t border-[#f0dcda] pt-2 text-[10px] text-[#9a8b7c]">
-                      Rujukan kurasi: <span className="font-display italic text-[#7A1C1C]">“{bedah.rujukan}”</span>
+                      Rujukan kurasi: <span className="font-display italic text-[#7A1C1C]">&quot;{bedah.rujukan_kurasi}&quot;</span>
                     </p>
                   )}
                 </div>
@@ -463,22 +532,28 @@ export default function Home() {
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#9a7119]">Saran respons sopan</p>
                     <div className="flex gap-1.5">
-                      <button type="button" onClick={() => copyText(bedah.saran_respons)} className="rounded-lg border border-[#e3d6c5] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#6c5b4c]">📋 Salin</button>
-                      <button type="button" onClick={() => speak(bedah.saran_respons)} className="rounded-lg border border-[#e3d6c5] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#6c5b4c]">🔊 Dengar</button>
+                      <button type="button" onClick={() => copyText(bedah.saran_respons)} className="rounded-lg border border-[#e3d6c5] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#6c5b4c]">Salin</button>
+                      <button type="button" onClick={() => speak(bedah.saran_respons)} className="rounded-lg border border-[#e3d6c5] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#6c5b4c]">Dengar</button>
                     </div>
                   </div>
-                  <p className="font-display text-[16px] italic leading-relaxed text-[#5f4618]">“{bedah.saran_respons}”</p>
-                  <div className="mt-3">
-                    <button type="button" onClick={() => simpan({ teks: bedah.saran_respons, arti: bedah.makna_tersirat, jenis: "kalimat", kato: "Kato Mandaki" })} className="rounded-lg bg-[#f4ede3] px-3 py-1.5 text-[11px] font-bold text-[#7A1C1C]">＋ Simpan ke Saku Adat</button>
+                  <p className="font-display text-[16px] italic leading-relaxed text-[#5f4618]">&quot;{bedah.saran_respons}&quot;</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => simpan({ teks: bedah.saran_respons, arti: bedah.makna_tersirat, jenis: "kalimat", kato: "Kato Mandaki" })} className="rounded-lg bg-[#f4ede3] px-3 py-1.5 text-[11px] font-bold text-[#7A1C1C]">+ Simpan ke Saku Adat</button>
+                    <p className="self-center text-[10px] text-[#8a7a6d]">Sumber: {bedah.sumber || "Aturan kurasi lokal"}</p>
                   </div>
+                  {bedah.rujukan && <p className="mt-2 text-[10px] text-[#8a7a6d]">Rujukan: {bedah.rujukan.join(" · ")}</p>}
                 </div>
               </div>
             )}
           </section>
         )}
+
+        <footer className="mt-10 rounded-2xl border border-[#e8ded1] bg-white/70 p-4 text-[11px] leading-relaxed text-[#7a6a5d]">
+          <p className="font-semibold text-[#6c5b4c]">Catatan budaya & privasi</p>
+          <p className="mt-1">KatoLoka adalah alat bantu belajar. Validasi akhir tetap pada Niniak Mamak, urang tuo, dan rujukan adat (LKAAM/BAM). Input suara diproses oleh layanan Speech-to-Text browser/penyedia; jangan masukkan data pribadi sensitif.</p>
+        </footer>
       </div>
 
-      {/* Saku Adat Drawer */}
       {sakuOpen && (
         <div className="fixed inset-0 z-40">
           <button type="button" aria-label="Tutup" className="absolute inset-0 bg-[#1e1e1e]/35" onClick={() => setSakuOpen(false)} />
@@ -505,21 +580,19 @@ export default function Home() {
             </div>
 
             <div className="mt-4 space-y-3">
-              {saku.length === 0 && <p className="rounded-xl border border-dashed border-[#dccdb8] bg-white p-4 text-sm text-[#8a7a6d]">Belum ada simpanan. Tekan “Simpan ke Saku Adat” pada kalimat atau kosakata.</p>}
+              {saku.length === 0 && <p className="rounded-xl border border-dashed border-[#dccdb8] bg-white p-4 text-sm text-[#8a7a6d]">Belum ada simpanan. Tekan &quot;+ Simpan ke Saku Adat&quot; pada kalimat/kosakata.</p>}
               {saku.map((it) => (
-                <div key={it.id} className="rounded-xl border border-[#e8ded1] bg-white p-3">
+                <div key={it.id} className="rounded-xl border border-[#e5d9c9] bg-white p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${it.jenis === "kalimat" ? "bg-[#eef7f1] text-[#2e7d5b]" : "bg-[#fff4d9] text-[#9a7119]"}`}>{it.jenis}</span>
-                      <span className="ml-2 text-[10px] text-[#9a8b7c]">{it.kato}</span>
+                      <span className="inline-block rounded-full bg-[#f7efe4] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#8a6a3f]">{it.jenis} · {it.kato}</span>
+                      <p className="mt-1 text-sm font-semibold text-[#4a2d24]">{it.teks}</p>
+                      {it.arti && <p className="mt-0.5 text-[11px] text-[#7a6a5d]">{it.arti}</p>}
                     </div>
-                    <button type="button" onClick={() => hapusSaku(it.id)} className="text-[10px] font-semibold text-[#a35] hover:underline">Hapus</button>
-                  </div>
-                  <p className="mt-2 font-display text-[15px] font-semibold text-[#4a2d24]">{it.teks}</p>
-                  {it.arti && <p className="mt-1 text-[11px] text-[#7a6a5d]">{it.arti}</p>}
-                  <div className="mt-2 flex gap-2">
-                    <button type="button" onClick={() => copyText(it.teks)} className="rounded-md border border-[#e3d6c5] px-2 py-1 text-[10px] font-semibold text-[#6c5b4c]">Salin</button>
-                    <button type="button" onClick={() => speak(it.teks)} className="rounded-md border border-[#e3d6c5] px-2 py-1 text-[10px] font-semibold text-[#6c5b4c]">Dengar</button>
+                    <div className="flex shrink-0 gap-1">
+                      <button type="button" onClick={() => copyText(it.teks)} className="rounded-md border border-[#e3d6c5] px-2 py-1 text-[10px] font-bold text-[#6c5b4c]">Salin</button>
+                      <button type="button" onClick={() => hapusSaku(it.id)} className="rounded-md border border-[#f0d6d3] px-2 py-1 text-[10px] font-bold text-[#B23A32]">Hapus</button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -527,21 +600,7 @@ export default function Home() {
           </aside>
         </div>
       )}
-
-      <footer className="relative mx-auto max-w-5xl px-4 pb-10 pt-4 text-center">
-        <div className="border-t border-[#e2d6c7] pt-5">
-          <p className="mx-auto max-w-3xl text-xs leading-relaxed text-[#8a7a6d]">
-            RasoAI adalah kawan baraja sebelum turun ke medan nan bapaneh. Validasi adat tertinggi tetap pada <strong className="text-[#7A1C1C]">Niniak Mamak &amp; LKAAM</strong>.
-          </p>
-          <p className="mt-2 text-[10px] text-[#b3a596]">Dibangun untuk Muatan Lokal Keminangkabauan · Kato Nan Ampek · Raso jo Pareso</p>
-        </div>
-      </footer>
     </main>
   );
 }
-
-
-
-
-
 

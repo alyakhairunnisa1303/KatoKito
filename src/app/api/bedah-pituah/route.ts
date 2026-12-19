@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as Req;
     if (!body.teks?.trim()) return NextResponse.json({ error: "Teks kosong" }, { status: 400 });
 
-    const system = `Kamu adalah "RasoAI", Mamak Digital yang membantu generasi muda memahami kiasan/petatah-petitih Minangkabau.
+    const system = `Kamu adalah "KatoLoka", Mamak Digital yang membantu generasi muda memahami kiasan/petatah-petitih Minangkabau.
 
 ATURAN PALING PENTING:
 1. JIKA ungkapan pengguna ADA di KONTEKS KURASI, kamu WAJIB memakai arti dan makna yang PERSIS sama dari kurasi. DILARANG mengubah, merangkai ulang, atau menambah makna.
@@ -118,3 +118,4 @@ FORMAT JSON:
     return NextResponse.json({ error: "Gagal membedah" }, { status: 500 });
   }
 }
+

@@ -49,8 +49,11 @@ function heuristik(body: Req): Evaluation {
 
   let skor = 68 + nSopan * 5 - nKasar * 15;
   if (n.length < 12) skor -= 10;
+  if ((has("den") || has("aden") || has("awak")) && (target === "Kato Mandaki" || target === "Kato Malereng")) skor -= 18;
+  if ((has("waang") || has("kau") || has("lu")) && (target === "Kato Mandaki" || target === "Kato Malereng")) skor -= 18;
   if (target === "Kato Malereng" && (n.includes("rundiang") || n.includes("badao") || n.includes("eloknyo") || n.includes("wak ambo"))) skor += 8;
   if (target === "Kato Mandaki" && (has("ambo") || has("ampun") || has("mohon") || has("buliah"))) skor += 8;
+  if ((n.includes("makasi") || n.includes("thanks") || n.includes("thank")) && (target === "Kato Mandaki")) skor -= 8;
   skor = clamp(skor);
   const status = skor >= 80 ? "Tepat" : skor >= 60 ? "Cukup Tepat" : "Kurang Tepat";
 
@@ -97,7 +100,7 @@ export async function POST(req: NextRequest) {
     if (!body.pesan?.trim()) return NextResponse.json({ error: "Pesan kosong" }, { status: 400 });
     const target = normalizeKatoName(body.target || "Kato Mandaki");
 
-    const system = `Kamu adalah "RasoAI", evaluator etika tutur Minangkabau.
+    const system = `Kamu adalah "KatoLoka", evaluator etika tutur Minangkabau.
 Nilai kalimat pengguna berdasarkan target Kato Nan Ampek dan konteks budaya Minang.
 
 ATURAN:
@@ -159,3 +162,5 @@ Nilai kalimat pengguna.`;
     return NextResponse.json({ error: "Evaluasi gagal" }, { status: 500 });
   }
 }
+
+

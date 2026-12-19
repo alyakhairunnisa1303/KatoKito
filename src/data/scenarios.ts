@@ -21,10 +21,38 @@ export interface Scenario {
 
 export const SCENARIOS: Scenario[] = [
   {
+    id: "mamak-terimakasih",
+    title: "Mangaucapkan Tarimo Kasih ka Mamak",
+    subtitle: "Berterima kasih ke Mamak dengan Kato Mandaki yang merendah",
+    icon: "🙏",
+    lawanBicara: "Mamak (paman dari pihak ibu)",
+    targetKato: "Kato Mandaki",
+    tingkat: "Mudah",
+    situasi:
+      "Mamak baru saja membantu biaya sekolahmu. Sampaikan terima kasih dengan tutur yang sopan dan merendah. Ingat: pakai 'ambo', bukan 'den/awak'.",
+    tujuanBelajar:
+      "Mempraktikkan Kato Mandaki: sapaan Mamak/Mak, kata ganti 'ambo', ungkapan hormat 'ampun/tarimo kasih'.",
+    openingLine:
+      "Sanak, Mamak alah cubo bantu saketek untuak biaya sikola kau. Mudah-mudahan cukuik yo.",
+    openingTranslation:
+      "Nak, Mamak sudah coba bantu sedikit untuk biaya sekolahmu. Semoga cukup ya.",
+    characterPersona:
+      "Kamu adalah Mamak, paman dari pihak ibu yang baik hati. Kamu senang membantu kemenakan. Jika kemenakan berterima kasih dengan sopan (pakai 'ambo', sapaan hormat), kamu sangat tersentuh. Jika kemenakan pakai 'den'/'awak' atau bahasa kasar/campur gaul tidak sopan, kamu tegur halus agar belajar tutur yang elok.",
+    balasanBaik:
+      "Alhamdulillah, sanang hati Mamak mandanganyo. Elok bana tutur sanak, samoga ilimunyo baraka yo.",
+    balasanBuruk:
+      "Iyo, samo-samo Nak. Tapi lain kali cubo mangecek labiah elok jo Mamak yo, pakai 'ambo' bukan 'den'.",
+    maxTurns: 1,
+    suggestedResponses: [
+      "Makasi ya Mak, utang budi den banyak.",
+      "Ampun Mamak, tarimo kasih banyak ateh bantuannyo. Ambo berutang budi bana jo Mamak."
+    ]
+  },
+  {
     id: "mamak-kuliah",
     title: "Mamintak Restu Ka Mamak",
     subtitle: "Menyampaikan niat merantau kuliah dengan tutur yang merendah",
-    icon: "🧑",
+    icon: "🎓",
     lawanBicara: "Mamak (paman dari pihak ibu)",
     targetKato: "Kato Mandaki",
     tingkat: "Sedang",
@@ -42,7 +70,7 @@ export const SCENARIOS: Scenario[] = [
       "Nah, baitu kamanakan. Mamak danga juo caro kau manyampaian. Restu Mamak ado, tapi jan lupo kabari Mamak yo.",
     balasanBuruk:
       "Sanak, cubo pikia baliak. Bukan Mamak nio manyangko, tapi caro batutur ka urang tuo paralu elok. Kato 'waang' tu jan dipakai ka Mamak.",
-    maxTurns: 4,
+    maxTurns: 2,
     suggestedResponses: [
       "Ampun Mamak, buliah ambo manuntuik ilimu ka Padang? Alah ambo pikia masak-masak, buliah ambo maharok restu Mamak?",
       "Mohon Mamak, ambo ndak nio malawan. Ambo cuma nio mancari ilimu supayo bisa mambanggakan kaluarga."
@@ -70,45 +98,17 @@ export const SCENARIOS: Scenario[] = [
       "Nah, baitu sanak. Yoklah kito karajoan dulu, abih tu kito santai. Adia bana idemu.",
     balasanBuruk:
       "Eh, sabar dulu sanak. Kau mangecek co urang manyuruah sajo. Kito kawan, elok-elok juo yo.",
-    maxTurns: 4,
+    maxTurns: 2,
     suggestedResponses: [
       "Bana juo kau, tapi tugasnyo lah mepet yo. Yoklah kito bagi-bagi dulu, abih tu baru main.",
       "Sanak, jan lamo-lamo lai. Bia kito salasaian dulu, supayo sanang hati kito."
     ]
   },
   {
-    id: "adik-nasihat",
-    title: "Manasehati Adiak",
-    subtitle: "Mengingatkan adik agar tidak kasar bicara di rumah",
-    icon: "🫶",
-    lawanBicara: "Adiak (adik lebih muda)",
-    targetKato: "Kato Manurun",
-    tingkat: "Sedang",
-    situasi:
-      "Adikmu baru pulang sekolah dan bicara kasar kepada Amak karena kesal. Kamu sebagai kakak harus menasihati dengan kato manurun yang lembut, bukan membentak.",
-    tujuanBelajar:
-      "Mempraktikkan Kato Manurun: 'Dik/Nak', 'cubo', 'jan', nada menyayangi dan membimbing.",
-    openingLine:
-      "Uni, denai malas disuruah-suruah taruih! Bia se denai!",
-    openingTranslation:
-      "Kak, aku malas disuruh-suruh terus! Biarkan saja aku!",
-    characterPersona:
-      "Kamu adalah adik yang sedang kesal dan bicara agak kasar. Sebenarnya baik tapi emosi. Jika dinasihati lembut, kamu luluh dan minta maaf. Jika dibentak, kamu makin keras kepala.",
-    balasanBaik:
-      "Iyo Uni... denai minta maaf jo Amak tadi. Denai capek se, tapi ndak patuik mangecek kareh.",
-    balasanBuruk:
-      "Eh, Uni ko manyuruah taruih! Kau marah-marah juo, denai tambah males.",
-    maxTurns: 4,
-    suggestedResponses: [
-      "Dik, uni tau kau capek habih sikola. Tapi cubo mangecek elok-elok jo Amak yo. Uni sayang kau.",
-      "Nak, jan kareh-kareh jo Amak. Kau bisa baok pikiran elok-elok, jan jo nada tinggi."
-    ]
-  },
-  {
     id: "sumando-mintuo",
     title: "Barundiang Jo Mintuo (Malereng)",
     subtitle: "Menyampaikan pendapat beda kepada mertua lewat kiasan halus",
-    icon: "🏠",
+    icon: "🏡",
     lawanBicara: "Mintuo (mertua)",
     targetKato: "Kato Malereng",
     tingkat: "Sulit",
@@ -126,9 +126,9 @@ export const SCENARIOS: Scenario[] = [
       "Iyo, wak ambo danga. Kato kau tu ado raso jo paresonyo. Elok kito rundiang baliak jo sanak-sanak.",
     balasanBuruk:
       "Hmm, kau mangecek langsuang bana. Indak elok rasonyo di hati wak ambo. Cubo pikia baliak caro manyampaiannyo.",
-    maxTurns: 4,
+    maxTurns: 2,
     suggestedResponses: [
-      "Mohon Amak, niaik Amak rancak bana. Wak ambo cuma badao, buliah kito rundiang dulu bia langkah kito pas.",
+      "Mohon Amak, niaik Amak rancak bana. Wak ambo cuma badao, buliah kito rundingan dulu bia langkah kito pas.",
       "Iyo Amak, wak ambo satuju niaik elok tu. Cuma eloknyo kito ukua dulu kamampuan kito basamo."
     ]
   }
@@ -137,3 +137,4 @@ export const SCENARIOS: Scenario[] = [
 export function getScenario(id: string): Scenario | undefined {
   return SCENARIOS.find((s) => s.id === id);
 }
+
