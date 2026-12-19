@@ -244,18 +244,11 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   const revealResult = (element: HTMLElement) => {
     window.requestAnimationFrame(() => element.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
-  root.querySelectorAll<HTMLAnchorElement>(".hd nav a").forEach((link) => {
-    const label = link.textContent?.trim().toLowerCase();
-    const mode = label?.includes("latihan") ? "latihan" : label?.includes("bedah") ? "bedah" : label?.includes("tanyo") ? "tanyo" : null;
-    if (!mode) return;
-    link.dataset.mode = mode;
-    link.href = "#app";
-    link.setAttribute("role", "tab");
-    link.setAttribute("aria-selected", String(mode === "tanyo"));
-    link.classList.toggle("on", mode === "tanyo");
+  root.querySelectorAll<HTMLAnchorElement>(".hd nav a[href='#app']").forEach((link) => {
+    link.dataset.mode = "tanyo";
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      openAppTab(mode);
+      openAppTab("tanyo");
     }, { signal });
   });
   optional<HTMLAnchorElement>("#go")?.addEventListener("click", (event) => {
@@ -263,7 +256,8 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     openAppTab("tanyo");
   }, { signal });
   const updateSaku = () => {
-    select<HTMLElement>("#sakuCount").textContent = String(saved.length);
+    const sakuCount = optional<HTMLElement>("#sakuCount");
+    if (sakuCount) sakuCount.textContent = String(saved.length);
     select<HTMLElement>("#sakuList").innerHTML = saved.length
       ? saved.map((item, index) => `<div class="saku-item">
           <span class="badge">${escapeHtml(item.kato)}</span>
@@ -501,7 +495,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   });
 
   const deck = select<HTMLElement>("#dk");
-  select<HTMLElement>("#latihan .top p").textContent = "Klik kartu untuk membaliknya dan melihat etika tutur pada sisi sebaliknya.";
   deck.innerHTML = KATO_RULES.map((kato, index) => `<div class="cd" style="--i:${index - 1.5};--zz:${-Math.abs(index - 1.5) * 50}">
     <div class="in"><button type="button" class="fc"><b>${escapeHtml(kato.name)}</b><p>${escapeHtml(kato.contoh[0])}</p><small>Klik untuk membalik</small></button>
     <button type="button" class="fc bk" tabindex="-1"><b>Etika tutur</b><p>${escapeHtml(kato.kepada)}</p><small>${escapeHtml(kato.ciri)}</small></button></div>
@@ -639,13 +632,17 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     }
   }, { signal });
   select<HTMLButtonElement>("#micBtn").addEventListener("click", () => {
+    const micBtn = select<HTMLElement>("#micBtn");
+    const micLabel = select<HTMLElement>("#micLabel");
+    const micStatus = optional<HTMLElement>("#micStatus");
+    const input = select<HTMLTextAreaElement>("#latihInput");
     if (activeMic) {
-      try { activeMic.stop(); } catch { select<HTMLTextAreaElement>("#latihInput").focus(); }
+      try { activeMic.stop(); } catch { input.focus(); }
       return;
     }
     const SpeechRecognition = getSpeechConstructor();
-    const input = select<HTMLTextAreaElement>("#latihInput");
     if (!SpeechRecognition) {
+      toast("Browser ini belum mendukung pengenalan suara. Silakan ketik langsung.");
       input.focus();
       return;
     }
@@ -654,28 +651,51 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     activeMic = recognition;
     recognition.lang = "id-ID";
     recognition.interimResults = true;
-    select<HTMLElement>("#micBtn").classList.add("mic-live2");
-    select<HTMLElement>("#micLabel").textContent = "Mendengar...";
-    speechTimer = setTimeout(() => {
-      if (!trainingText && !input.value.trim()) input.focus();
-      try { recognition.stop(); } catch { input.focus(); }
-    }, 5000);
+    micBtn.classList.add("mic-live2");
+    micLabel.textContent = "Mendengar...";
+    if (micStatus) {
+      micStatus.hidden = false;
+      micStatus.textContent = "Mendengarkan... silakan berbicara";
+    }
+    const resetSilenceTimer = () => {
+      if (speechTimer) clearTimeout(speechTimer);
+      speechTimer = setTimeout(() => {
+        if (!trainingText && !input.value.trim()) {
+          toast("Belum ada suara terdeteksi. Silakan ketik atau coba ucapkan lagi.");
+          input.focus();
+        }
+        try { recognition.stop(); } catch { input.focus(); }
+      }, 5000);
+    };
+    resetSilenceTimer();
     recognition.onresult = (result) => {
       let transcript = "";
       for (let index = 0; index < result.results.length; index += 1) transcript += result.results[index][0].transcript;
-      input.value = transcript;
-      if (transcript.trim() && speechTimer) clearTimeout(speechTimer);
+      const cleaned = transcript.trim();
+      if (cleaned) {
+        trainingText = cleaned;
+        input.value = transcript;
+        if (micStatus) micStatus.textContent = `Terdeteksi: "${cleaned}"`;
+        resetSilenceTimer();
+      }
     };
-    recognition.onerror = () => input.focus();
+    recognition.onerror = () => {
+      if (micStatus) micStatus.hidden = true;
+      toast("Mikrofon tidak menangkap suara. Silakan ketik langsung.");
+      input.focus();
+    };
     recognition.onend = () => {
       activeMic = null;
-      select<HTMLElement>("#micBtn").classList.remove("mic-live2");
-      select<HTMLElement>("#micLabel").textContent = "Ucapkan";
+      micBtn.classList.remove("mic-live2");
+      micLabel.textContent = "Ucapkan";
+      if (micStatus) micStatus.hidden = true;
       if (speechTimer) clearTimeout(speechTimer);
     };
     try { recognition.start(); } catch {
       activeMic = null;
-      select<HTMLElement>("#micLabel").textContent = "Ketik saja";
+      micBtn.classList.remove("mic-live2");
+      micLabel.textContent = "Ketik saja";
+      if (micStatus) micStatus.hidden = true;
       input.focus();
     }
   }, { signal });
@@ -702,8 +722,8 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   const drawer = select<HTMLElement>("#sakuDrawer");
   const openSaku = () => drawer.classList.add("on");
   const closeSaku = () => drawer.classList.remove("on");
-  select<HTMLButtonElement>("#openSaku").addEventListener("click", openSaku, { signal });
-  select<HTMLAnchorElement>("#navSaku").addEventListener("click", (event) => {
+  optional<HTMLButtonElement>("#openSaku")?.addEventListener("click", openSaku, { signal });
+  optional<HTMLAnchorElement>("#navSaku")?.addEventListener("click", (event) => {
     event.preventDefault();
     openSaku();
   }, { signal });
@@ -733,13 +753,46 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   });
 
   const header = select<HTMLElement>("#hd");
+  const THEME_KEY = "katokito_theme_v1";
+  const themeBtn = optional<HTMLButtonElement>("#themeToggle");
+  const sunIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const moonIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const applyTheme = (theme: "dark" | "light") => {
+    document.documentElement.dataset.theme = theme;
+    if (!themeBtn) return;
+    const isDark = theme === "dark";
+    const ico = themeBtn.querySelector<HTMLElement>(".theme-ico");
+    if (ico) ico.innerHTML = isDark ? sunIcon : moonIcon;
+    const label = isDark ? "Ganti ke tema terang" : "Ganti ke tema gelap";
+    themeBtn.setAttribute("aria-label", label);
+    themeBtn.setAttribute("title", label);
+    themeBtn.setAttribute("aria-pressed", String(isDark));
+  };
+  let initialTheme: "dark" | "light" = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  try {
+    const storedTheme = localStorage.getItem(THEME_KEY);
+    if (storedTheme === "dark" || storedTheme === "light") initialTheme = storedTheme;
+  } catch {
+    // ignore storage errors
+  }
+  applyTheme(initialTheme);
+  themeBtn?.addEventListener("click", () => {
+    const nextTheme: "dark" | "light" = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(nextTheme);
+    try {
+      localStorage.setItem(THEME_KEY, nextTheme);
+    } catch {
+      // ignore storage errors
+    }
+  }, { signal });
   const hero = select<HTMLElement>(".hero");
   const scene = select<HTMLElement>("#sc3");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const onScroll = () => {
-    header.classList.toggle("sc", window.scrollY > 50);
+    header.classList.toggle("sc", window.scrollY > 24);
     hero.style.setProperty("--sy", String(window.scrollY));
   };
+  onScroll();
   window.addEventListener("scroll", onScroll, { passive: true, signal });
   if (!reducedMotion) {
     let targetX = 0;
