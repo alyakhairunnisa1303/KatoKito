@@ -1,9 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-<<<<<<< HEAD
-import { callGeminiJSON, pickPetatah, RAG_CONTEXT, validPetatah, normalize, KATO_NAN_AMPEK, normalizeKatoName, SUMBER_RUJUKAN } from "@/lib/rag";
-=======
 import { callGeminiJSON, pickPetatah, RAG_CONTEXT, validPetatah, normalize, KATO_NAN_AMPEK, normalizeKatoName, SUMBER_LOGAT, SUMBER_RUJUKAN, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
->>>>>>> master
 
 export const runtime = "nodejs";
 
@@ -36,8 +32,6 @@ type Req = {
 };
 
 function clamp(n: number) { return Math.max(0, Math.min(100, Math.round(n))); }
-<<<<<<< HEAD
-=======
 function statusDariSkor(skor: number) { return skor >= 80 ? "Tepat" : skor >= 60 ? "Cukup Tepat" : "Kurang Tepat"; }
 
 type Temuan = DiffItem & { bobot: number };
@@ -140,7 +134,6 @@ function mamakEvaluasi(body: Req): Evaluation {
   };
 }
 
->>>>>>> master
 
 function heuristik(body: Req): Evaluation {
   const n = normalize(body.pesan);
@@ -148,38 +141,6 @@ function heuristik(body: Req): Evaluation {
   const toks = new Set(n.split(" "));
   const has = (w: string) => (w.includes(" ") ? n.includes(w) : toks.has(w));
   const sopan = ["ampun","maaf","mohon","buliah","tarimo","kasih","tolong","yo","sanak","mak","mamak","uda","uni","apak","ambo","wak","rundiang","badao","elok","saketek","restu","maharok","insyaallah","mintuo","pak","buk"];
-<<<<<<< HEAD
-  const kasar = ["waang","kau","lu","bego","goblok","bodoh","sial","anjing","babi","bacot","sombong","terserah","woy"];
-  const nSopan = sopan.filter(has).length;
-  const nKasar = kasar.filter(has).length;
-
-  let terdeteksi = target;
-  if ((has("waang") || has("kau") || has("lu")) && (target === "Kato Mandaki" || target === "Kato Malereang")) terdeteksi = "Kato Mandata";
-  if ((has("aden") || has("den")) && (target === "Kato Mandaki" || target === "Kato Malereang")) terdeteksi = "Kato Mandata";
-
-  let skor = 68 + nSopan * 5 - nKasar * 15;
-  if (n.length < 12) skor -= 10;
-  if (target === "Kato Malereang" && (n.includes("rundiang") || n.includes("badao") || n.includes("eloknyo") || n.includes("wak ambo"))) skor += 8;
-  if (target === "Kato Mandaki" && (has("ambo") || has("ampun") || has("mohon") || has("buliah"))) skor += 8;
-  skor = clamp(skor);
-  const status = skor >= 80 ? "Tepat" : skor >= 60 ? "Cukup Tepat" : "Kurang Tepat";
-
-  const diff: DiffItem[] = [];
-  const map: Record<string, [string, string]> = {
-    waang: ["Mamak/sanak", "Panggilan 'waang/kau' kurang hormat untuk yang dituakan; pakai panggilan sesuai posisi."],
-    kau: ["sanak", "Gunakan sapaan yang lebih hormat sesuai lawan bicara."],
-    aden: ["ambo", "Gunakan 'ambo' saat merendah ke orang tua/mamak (Kato Mandaki)."],
-    den: ["ambo", "Gunakan 'ambo' sebagai bentuk merendah diri."],
-    lu: ["awak/sanak", "Kata ini kasar/tidak sesuai adat Minang."],
-    woy: ["(sapaan hormat)", "Panggilan kasar; gunakan sapaan yang sopan."]
-  };
-  for (const [salah, [benar, alasan]] of Object.entries(map)) {
-    if (has(salah) && diff.length < 4) diff.push({ kata_salah: salah, saran_benar: benar, alasan });
-  }
-
-  const rule = KATO_NAN_AMPEK.find((k) => k.name === target) || KATO_NAN_AMPEK[0];
-  const p = pickPetatah(`${body.situasi} ${target}`);
-=======
   const kasar = [...SAPAAN_KASAR, ...KELOMPOK_DIKSI.flatMap((g) => [...g.kata])];
   const nSopan = sopan.filter(has).length;
   const nKasar = kasar.filter(has).length;
@@ -209,7 +170,6 @@ function heuristik(body: Req): Evaluation {
   const rule = KATO_NAN_AMPEK.find((k) => k.name === target) || KATO_NAN_AMPEK[0];
   const p = pickPetatah(`${body.situasi} ${target}`);
   const rekomendasi = body.contohJawabanBaik || rule.contoh[0];
->>>>>>> master
   const breakdown: Breakdown = {
     etika_posisi: clamp(skor + (terdeteksi === target ? 5 : -12)),
     kehalusan_diksi: clamp(skor - diff.length * 8),
@@ -223,12 +183,6 @@ function heuristik(body: Req): Evaluation {
     skor_total: skor,
     breakdown_skor: breakdown,
     diff_checker: diff,
-<<<<<<< HEAD
-    saran_kalimat_minang: body.contohJawabanBaik || rule.contoh[0],
-    balasan_karakter: skor >= 80 ? (body.contohBalasanBaik || "Alhamdulillah, elok bana tutur sanak. Ambo tarimo jo sanang hati.") : (body.contohBalasanBuruk || "Cubo ulangi sakali lai yo, sanak. Bia labiah elok di raso."),
-    petatah_petitih: p.teks,
-    catatan: "Dinilai dengan mesin aturan lokal (tanpa koneksi AI). Makna & kosa kata merujuk ke kurasi Kamus/Adat.",
-=======
     saran_kalimat_minang: rekomendasi,
     balasan_karakter: skor >= 80
       ? (body.contohBalasanBaik || "Alhamdulillah, elok bana tutur sanak. Ambo tarimo jo sanang hati.")
@@ -237,29 +191,18 @@ function heuristik(body: Req): Evaluation {
         : `Cubo ulang jo tutur yang sopan yo, sanak. Rekomendasi: "${rekomendasi}".`,
     petatah_petitih: p.teks,
     catatan: "Dinilai dengan mesin aturan lokal (tanpa koneksi AI). Pola kasar/gaul terdeteksi otomatis; makna & kosa kata merujuk ke kurasi Kamus/Adat.",
->>>>>>> master
     sumber: "Aturan lokal + kurasi Kato Nan Ampek",
     rujukan: SUMBER_RUJUKAN
   };
 }
 
-<<<<<<< HEAD
-=======
 
->>>>>>> master
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Req;
     if (!body.pesan?.trim()) return NextResponse.json({ error: "Pesan kosong" }, { status: 400 });
     const target = normalizeKatoName(body.target || "Kato Mandaki");
 
-<<<<<<< HEAD
-    const system = `Kamu adalah "KatoKito", evaluator etika tutur Minangkabau.
-Nilai kalimat pengguna berdasarkan target Kato Nan Ampek dan konteks budaya Minang.
-
-ATURAN:
-1. Gunakan KONTEKS KURASI (Kamus Minangkabau-Indonesia Balai Bahasa Sumbar, KBBI, Kato Nan Ampek/petatah-petitih LKAAM-BAM). DILARANG mengarang petatah-petitih baru.
-=======
     if (target === "Kato Mandaki" && isMamakLawan(body.lawanBicara)) {
       return NextResponse.json(mamakEvaluasi({ ...body, target }));
     }
@@ -269,7 +212,6 @@ Nilai kalimat pengguna berdasarkan target Kato Nan Ampek dan konteks budaya Mina
 
 ATURAN:
 1. Gunakan KONTEKS KURASI (Kamus Minangkabau-Indonesia Balai Bahasa Sumbar, KBBI, Kato Nan Ampek/petatah-petitih LKAAM-BAM, dan rujukan logat/gaya bahasa Minang "${SUMBER_LOGAT.judul}" — ${SUMBER_LOGAT.url}). DILARANG mengarang petatah-petitih baru.
->>>>>>> master
 2. Bahasa Minang harus natural.
 3. Skor 0-100. status_etika: "Tepat" (>=80), "Cukup Tepat" (60-79), "Kurang Tepat" (<60).
 4. breakdown_skor: etika_posisi, kehalusan_diksi, relevansi_filosofi (0-100).
@@ -284,11 +226,7 @@ ${RAG_CONTEXT}
 
 FORMAT JSON:
 {
-<<<<<<< HEAD
-  "kato_terdeteksi":"Kato Mandaki|Kato Manurun|Kato Mandata|Kato Malereang",
-=======
   "kato_terdeteksi":"Kato Mandaki|Kato Manurun|Kato Mandata|Kato Malereng",
->>>>>>> master
   "target_kato":"${target}",
   "status_etika":"Tepat|Cukup Tepat|Kurang Tepat",
   "skor_total":0,
@@ -331,8 +269,5 @@ Nilai kalimat pengguna.`;
     return NextResponse.json({ error: "Evaluasi gagal" }, { status: 500 });
   }
 }
-<<<<<<< HEAD
-=======
 
 
->>>>>>> master

@@ -1,10 +1,4 @@
-<<<<<<< HEAD
-import knowledgeBase from "./knowledge_base.json";
-
-export type KatoType = "Kato Mandaki" | "Kato Manurun" | "Kato Mandata" | "Kato Malereang";
-=======
 ﻿export type KatoType = "Kato Mandaki" | "Kato Manurun" | "Kato Mandata" | "Kato Malereng";
->>>>>>> master
 
 export interface KatoRule {
   name: KatoType;
@@ -16,8 +10,6 @@ export interface KatoRule {
   hindari: string[];
 }
 
-<<<<<<< HEAD
-=======
 export const KATO_NAN_AMPEK: KatoRule[] = [
   {
     name: "Kato Mandaki",
@@ -73,7 +65,6 @@ export const KATO_NAN_AMPEK: KatoRule[] = [
   }
 ];
 
->>>>>>> master
 export interface PetatahPetitih {
   id: string;
   teks: string;
@@ -92,12 +83,6 @@ export interface Kosakata {
   cocokUntuk: KatoType[] | "umum";
 }
 
-<<<<<<< HEAD
-export const KATO_NAN_AMPEK = knowledgeBase.katoNanAmpek as KatoRule[];
-export const KOSAKATA = knowledgeBase.kosakata as Kosakata[];
-export const PETATAH_PETITIH = knowledgeBase.petatahPetitih as PetatahPetitih[];
-export const SUMBER_RUJUKAN: string[] = knowledgeBase.sumberRujukan;
-=======
 export const SUMBER_LOGAT = {
   judul: "Gengsi Pakai Bahasa Minang di Forum Resmi? #Shorts",
   url: "https://youtube.com/shorts/zKNxLJlMuCI?si=oFdZLa-qxykFwpH8",
@@ -624,7 +609,6 @@ export function getPetatahById(id: string): PetatahPetitih {
 }
 
 // Helper functions
->>>>>>> master
 
 export function pickPetatah(context: string): PetatahPetitih {
   const ctx = context.toLowerCase();
@@ -647,10 +631,6 @@ export function normalizeKatoName(name: string): KatoType {
   const n = (name || "").toLowerCase();
   if (n.includes("manurun")) return "Kato Manurun";
   if (n.includes("mandata")) return "Kato Mandata";
-<<<<<<< HEAD
-  if (n.includes("malereng") || n.includes("malereang")) return "Kato Malereang";
-=======
   if (n.includes("malereng") || n.includes("malereang")) return "Kato Malereng";
->>>>>>> master
   return "Kato Mandaki";
 }

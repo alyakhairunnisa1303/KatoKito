@@ -1,9 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-<<<<<<< HEAD
-import { callGeminiJSON, pickPetatah, RAG_CONTEXT, normalize, PETATAH_PETITIH, SUMBER_RUJUKAN } from "@/lib/rag";
-=======
 import { callGeminiJSON, pickPetatah, RAG_CONTEXT, normalize, PETATAH_PETITIH, SUMBER_LOGAT, SUMBER_RUJUKAN } from "@/lib/rag";
->>>>>>> master
 
 export const runtime = "nodejs";
 
@@ -25,11 +21,7 @@ const normKata = (s: string) => normalize(s).replace(/[^a-z0-9\s]/g, "").replace
 
 function kataInti(s: string) {
   const stop = new Set(["di", "dek", "jo", "ka", "ko", "nan", "si", "ba", "yang", "dan", "dari", "lah", "se", "saketek", "ateh", "untuak", "bia", "supayo", "indak", "ndak"]);
-<<<<<<< HEAD
-  return new Set(normKata(s).split(" ").filter((k) => k.length > 2 && !stop.has(k)).map((k) => k.replace(/(an|nyo|lah)$/, "")));
-=======
   return new Set(normKata(s).split(" ").map((k) => k.replace(/(an|nyo|lah)$/, "")).filter((k) => k.length > 2 && !stop.has(k)));
->>>>>>> master
 }
 
 function mirip(a: string, b: string) {
@@ -58,11 +50,7 @@ function canonical(teks: string, saran?: string): BedahOut | null {
     ungkapan_asli: teks,
     arti_harfiah: p.arti,
     makna_tersirat: p.makna,
-<<<<<<< HEAD
-    nuansa: p.konteks.includes("malereang") ? "Teguran halus / Sindiran sopan" : p.konteks.includes("nasihat") ? "Nasihat / Pengingat Adat" : "Pesan Adat / Pengingat",
-=======
     nuansa: p.konteks.includes("malereng") ? "Teguran halus / Sindiran sopan" : p.konteks.includes("nasihat") ? "Nasihat / Pengingat Adat" : "Pesan Adat / Pengingat",
->>>>>>> master
     saran_respons: saran || "Baik Mak/Uda, tarimo kasih ateh pituahnyo. InsyaAllah akan ambo jago elok-elok.",
     sumber: "KURASI LOKAL (terkunci) / makna tidak diubah AI",
     rujukan_kurasi: p.teks,
@@ -77,19 +65,11 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as Req;
     if (!body.teks?.trim()) return NextResponse.json({ error: "Teks kosong" }, { status: 400 });
 
-<<<<<<< HEAD
-    const system = `Kamu adalah "KatoKito", Mamak Digital yang membantu generasi muda memahami kiasan/petatah-petitih Minangkabau.
-
-ATURAN PALING PENTING:
-1. JIKA ungkapan pengguna ADA di KONTEKS KURASI, kamu WAJIB memakai arti dan makna yang PERSIS sama dari kurasi. DILARANG mengubah, merangkai ulang, atau menambah makna.
-2. Konteks kurasi disusun berdasarkan rujukan Kamus Minangkabau-Indonesia (Balai Bahasa Sumbar/Kemendikbudristek), KBBI, dan Kato Nan Ampek/petatah-petitih (LKAAM/BAM). Jangan mengarang petatah baru.
-=======
     const system = `Kamu adalah "KatoLoka", Mamak Digital yang membantu generasi muda memahami kiasan/petatah-petitih Minangkabau.
 
 ATURAN PALING PENTING:
 1. JIKA ungkapan pengguna ADA di KONTEKS KURASI, kamu WAJIB memakai arti dan makna yang PERSIS sama dari kurasi. DILARANG mengubah, merangkai ulang, atau menambah makna.
 2. Konteks kurasi disusun berdasarkan rujukan Kamus Minangkabau-Indonesia (Balai Bahasa Sumbar/Kemendikbudristek), KBBI, Kato Nan Ampek/petatah-petitih (LKAAM/BAM), dan rujukan logat/gaya bahasa Minang "${SUMBER_LOGAT.judul}" — ${SUMBER_LOGAT.url}. Jangan mengarang petatah baru.
->>>>>>> master
 3. arti_harfiah = apa yang tertulis. makna_tersirat = pesan sebenarnya. nuansa singkat.
 4. saran_respons: 1 kalimat Minang halus dengan 'ambo' dan sapaan hormat.
 5. Keluarkan HANYA JSON valid.
@@ -138,7 +118,4 @@ FORMAT JSON:
     return NextResponse.json({ error: "Gagal membedah" }, { status: 500 });
   }
 }
-<<<<<<< HEAD
-=======
 
->>>>>>> master

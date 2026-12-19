@@ -18,11 +18,7 @@ type RecognitionLike = {
 };
 
 const WARNING_MS = 1200;
-<<<<<<< HEAD
 const NO_SPEECH_MS = 5000;
-=======
-const NO_SPEECH_MS = 3500;
->>>>>>> master
 const SILENCE_MS = 1000;
 const MIN_RECORD_MS = 700;
 const MAX_RECORD_MS = 30000;

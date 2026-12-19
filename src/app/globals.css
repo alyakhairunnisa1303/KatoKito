@@ -1,15 +1,10 @@
-<<<<<<< HEAD
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Instrument+Sans:wght@400;500&display=swap');
-=======
-﻿@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
->>>>>>> master
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-<<<<<<< HEAD
   color-scheme: light;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -30,82 +25,41 @@ img {
 ::selection {
   background: #E3A82A;
   color: #16100C;
-=======
-  --maroon: #6f1b1b;
-  --maroon-dark: #4d1212;
-  --gold: #c99612;
-  --gold-soft: #d4a017;
-  --paper: #f8f5f0;
-  --panel: #ffffff;
-  --line: #e7ddcf;
-  --ink: #332722;
-  --muted: #756658;
 }
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  color: var(--ink);
-  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  font-size: 15px;
-  min-height: 100vh;
-  background:
-    radial-gradient(1100px 520px at 12% -18%, rgba(201, 150, 18, 0.10), transparent 62%),
-    radial-gradient(900px 460px at 92% 4%, rgba(111, 27, 27, 0.07), transparent 58%),
-    var(--paper);
+.kk-process-backdrop {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(28, 20, 16, .46); backdrop-filter: blur(7px);
 }
-
-@layer utilities {
-  .font-display { font-family: 'Lora', Georgia, serif; }
-  .font-ui { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
-  .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #a8760d; }
-  .quiet-label { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #9a876f; }
-  .surface { border: 1px solid var(--line); background: rgba(255, 255, 255, 0.94); box-shadow: 0 18px 44px -30px rgba(61, 25, 18, 0.42); }
-  .surface-soft { border: 1px solid var(--line); background: linear-gradient(145deg, #fffdfa 0%, #faf5ed 100%); }
-  .field { width: 100%; border-radius: 14px; border: 1px solid #dfd2c1; background: #fffdfb; padding: 12px 16px; font-size: 14px; outline: none; transition: border-color 160ms ease, box-shadow 160ms ease; }
-  .field:focus { border-color: var(--maroon); box-shadow: 0 0 0 4px rgba(111, 27, 27, 0.09); }
-  .field::placeholder { color: #b5a696; }
-  .btn-primary { border-radius: 14px; background: var(--maroon); padding: 13px 20px; font-size: 13px; font-weight: 800; color: white; box-shadow: 0 12px 24px -14px rgba(111, 27, 27, 0.75); transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease; }
-  .btn-primary:hover:not(:disabled) { background: #872222; transform: translateY(-1px); }
-  .btn-primary:disabled { cursor: not-allowed; opacity: 0.45; box-shadow: none; }
-  .btn-ghost { border-radius: 12px; border: 1px solid #e2d5c5; background: white; padding: 8px 12px; font-size: 11px; font-weight: 700; color: #665649; transition: background 160ms ease, border-color 160ms ease; }
-  .btn-ghost:hover { border-color: var(--gold-soft); background: #fffaf0; }
-  .chip { border-radius: 999px; border: 1px solid #e0d2bf; background: #fbf7f1; padding: 7px 13px; font-size: 11px; font-weight: 700; color: #665649; transition: border-color 160ms ease, background 160ms ease, transform 160ms ease; }
-  .chip:hover { border-color: var(--gold-soft); background: #fff8e8; transform: translateY(-1px); }
-  .card-shadow { box-shadow: 0 18px 44px -30px rgba(61, 25, 18, 0.42); }
-  .soft-divider { border-color: #efe6da; }
+.kk-process-card {
+  width: min(100%, 520px); max-height: min(90vh, 760px); overflow: auto; border: 1px solid #e3d4be;
+  border-radius: 24px; background: #fff; box-shadow: 0 24px 80px rgba(35, 20, 10, .24); animation: kk-modal-in .24s ease-out both;
 }
+.kk-process-head { display: flex; align-items: flex-start; gap: 14px; padding: 22px; border-bottom: 1px solid #efe4d6; background: linear-gradient(135deg,#fffaf1,#f7efe3); }
+.kk-process-icon { display: grid; width: 46px; height: 46px; flex: 0 0 46px; place-items: center; border-radius: 16px; background: #7a1c1c; color: #f6d46a; font-size: 21px; }
+.kk-process-intro { min-width: 0; flex: 1; }
+.kk-process-eyebrow { color: #a8760d; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.kk-process-intro h2 { margin: 4px 0 0; color: #7a1c1c; font: 700 20px/1.25 'Lora', Georgia, serif; }
+.kk-process-intro p { margin: 5px 0 0; color: #7a6a5d; font-size: 12px; line-height: 1.5; }
+.kk-process-intro small { display: block; margin-top: 9px; color: #a8760d; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.kk-process-count { flex: 0 0 auto; border-radius: 999px; background: #7a1c1c; padding: 6px 10px; color: #fff; font-size: 10px; font-weight: 800; }
+.kk-process-progress { height: 7px; margin: 18px 22px 0; overflow: hidden; border-radius: 999px; background: #eee3d4; }
+.kk-process-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#b88412,#d4a017); transition: width .35s ease; }
+.kk-process-current { margin: 18px 22px 0; border: 1px solid #ead9bc; border-radius: 16px; background: #fffaf0; padding: 14px; color: #4a2d24; font-size: 13px; }
+.kk-process-current p { margin: 6px 0 0; color: #7a6a5d; font-size: 11px; line-height: 1.5; }
+.kk-process-list { display: grid; gap: 7px; margin: 16px 22px 20px; padding: 0; list-style: none; }
+.kk-process-list li { display: flex; align-items: center; gap: 10px; border-radius: 12px; background: #fbf7f1; padding: 9px 11px; color: #8a7a6d; font-size: 11px; font-weight: 700; }
+.kk-process-list li.is-running { background: #fff4d9; color: #7a1c1c; }
+.kk-process-list i { display: grid; width: 21px; height: 21px; flex: 0 0 21px; place-items: center; border-radius: 50%; background: #e8ded1; color: #8a7a6d; font-size: 10px; font-style: normal; }
+.kk-process-list li.is-running i, .kk-process-list li small { background: #d4a017; color: #fff; }
+.kk-process-list li small { margin-left: auto; border-radius: 999px; padding: 4px 8px; font-size: 9px; }
+.kk-process-foot { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid #efe4d6; background: #fbf7f1; padding: 13px 22px; color: #7a6a5d; font-size: 10px; }
+@keyframes kk-modal-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-.songket-pattern {
-  background-image:
-    repeating-linear-gradient(45deg, rgba(201, 150, 18, 0.055) 0 2px, transparent 2px 18px),
-    repeating-linear-gradient(-45deg, rgba(111, 27, 27, 0.028) 0 2px, transparent 2px 22px);
-  mask-image: linear-gradient(to bottom, black, transparent 62%);
-}
-.score-ring { transition: stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1); }
-
-@keyframes pulse-mic { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.06);opacity:.82} }
-.mic-live { animation: pulse-mic 1.15s ease-in-out infinite; }
-@keyframes rise-in { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
-.rise-in { animation: rise-in .3s cubic-bezier(.2,.8,.2,1) both; }
-
-@keyframes dapur-sweep { 0%{transform:translateX(-110%)} 100%{transform:translateX(210%)} }
-.dapur-sweep {
-  background: linear-gradient(90deg, transparent, rgba(201, 150, 18, 0.22), transparent);
-  animation: dapur-sweep 1.5s ease-in-out infinite;
-}
-@keyframes dapur-icon { 0%,100%{transform:rotate(-6deg) scale(1)} 50%{transform:rotate(8deg) scale(1.05)} }
-.dapur-icon { animation: dapur-icon 1.5s ease-in-out infinite; }
-@keyframes dapur-step { 0%{box-shadow:0 0 0 0 rgba(201,150,18,.34)} 100%{box-shadow:0 0 0 9px rgba(201,150,18,0)} }
-.dapur-step { animation: dapur-step 1.2s ease-out infinite; }
-@keyframes modal-in { from{opacity:0;transform:translateY(14px) scale(.98)} to{opacity:1;transform:translateY(0) scale(1)} }
-.modal-card { animation: modal-in .26s cubic-bezier(.2,.8,.2,1) both; }
-.modal-backdrop { background: rgba(28, 20, 16, 0.42); backdrop-filter: blur(7px); }
-
-::selection { background: var(--gold-soft); color: #1e1e1e; }
-button { -webkit-tap-highlight-color: transparent; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
->>>>>>> master
+@media (max-width: 480px) {
+  .kk-process-head { padding: 17px; gap: 11px; }
+  .kk-process-list { margin-right: 17px; margin-left: 17px; }
+  .kk-process-current { margin-right: 17px; margin-left: 17px; }
+  .kk-process-progress { margin-right: 17px; margin-left: 17px; }
+  .kk-process-foot { padding-right: 17px; padding-left: 17px; }
 }

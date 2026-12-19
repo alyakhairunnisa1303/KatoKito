@@ -80,6 +80,29 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+type ProcessMode = "tanyo" | "latihan" | "bedah";
+const PROCESS_STEPS: Record<ProcessMode, { title: string; detail: string; labels: string[] }> = {
+  tanyo: {
+    title: "Meracik kalimat sopan",
+    detail: "Menyiapkan dua pilihan tutur yang sesuai momen.",
+    labels: ["Membaca situasi & lawan bicara", "Menyiapkan rujukan tutur", "AI meracik dua pilihan kalimat", "Guardrail & validasi akhir"]
+  },
+  latihan: {
+    title: "Menilai tutur kamu",
+    detail: "Menimbang etika, diksi, dan koreksi kata demi kata.",
+    labels: ["Membaca kalimat & skenario", "Menyiapkan rujukan penilaian", "AI menilai etika & diksi", "Guardrail & kunci hasil"]
+  },
+  bedah: {
+    title: "Membedah makna pituah",
+    detail: "Mengurai kiasan dan menjaga makna tetap pada kurasi.",
+    labels: ["Membaca ungkapan adat", "Mencocokkan kurasi petatah", "AI mengurai makna", "Guardrail & respons sopan"]
+  }
+};
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function withGloss(text: string, glossaries: Kosa[]): string {
   const matches = glossaries
     .filter((item) => item.kata.trim())
@@ -105,13 +128,68 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   const { signal } = listeners;
   const select = <T extends Element>(selector: string) => required<T>(root, selector);
   const optional = <T extends Element>(selector: string) => root.querySelector<T>(selector);
+  optional<HTMLFormElement>("#fm")?.remove();
+  optional<HTMLDialogElement>("#dlg")?.remove();
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let speechTimer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
-  let currentSentence = "";
   let activeScenario: Scenario | null = null;
   let turns = 0;
   let saved: SavedItem[] = [];
+  let processOverlay: HTMLElement | null = null;
+  const appSection = optional<HTMLElement>("#app");
+  const heroSection = optional<HTMLElement>("#top");
+  if (appSection && heroSection) heroSection.after(appSection);
+  const renderProcess = (mode: ProcessMode, active: number, done = false, elapsed?: number) => {
+    const process = PROCESS_STEPS[mode];
+    if (!processOverlay) {
+      processOverlay = document.createElement("div");
+      processOverlay.className = "kk-process-backdrop";
+      processOverlay.setAttribute("role", "dialog");
+      processOverlay.setAttribute("aria-modal", "true");
+      processOverlay.setAttribute("aria-labelledby", "kk-process-title");
+      document.body.append(processOverlay);
+    }
+    const current = Math.min(active, process.labels.length - 1);
+    const pct = done ? 100 : Math.min(96, Math.round(((active + 0.4) / process.labels.length) * 100));
+    processOverlay.innerHTML = `<section class="kk-process-card">
+      <header class="kk-process-head"><span class="kk-process-icon">${done ? "✓" : "⚙"}</span><div class="kk-process-intro">
+        <span class="kk-process-eyebrow">${done ? "Proses selesai" : "Dapur AI sedang bekerja"}</span>
+        <h2 id="kk-process-title">${process.title}</h2><p>${process.detail}</p>
+        <small>Mamak Digital · ${mode === "tanyo" ? "Generator" : mode === "latihan" ? "Evaluator" : "Penerjemah Adat"}</small>
+      </div><span class="kk-process-count">${done ? `${((elapsed || 0) / 1000).toFixed(1)}s` : `${active + 1}/${process.labels.length}`}</span></header>
+      <div class="kk-process-progress"><span style="width:${pct}%"></span></div>
+      <div class="kk-process-current"><b>${done ? "Hasil siap ditampilkan" : process.labels[current]}</b>
+        <p>${done ? "KatoKito menyajikan hasil setelah semua tahap selesai." : "Mamak sedang mengerjakan tahap ini..."}</p>
+      </div><ol class="kk-process-list">${process.labels.map((label, index) => {
+        const complete = done || index < active;
+        const running = !done && index === active;
+        return `<li class="${running ? "is-running" : ""}"><i>${complete ? "✓" : index + 1}</i><span>${label}</span>${running ? "<small>berjalan</small>" : ""}</li>`;
+      }).join("")}</ol>
+      <footer class="kk-process-foot"><span>Kurasi budaya · validasi hasil</span><span>${done ? "Tahap selesai" : "Tahapan berjalan berurutan"}</span></footer>
+    </section>`;
+  };
+  const closeProcess = () => { processOverlay?.remove(); processOverlay = null; };
+  const withProcess = async <T,>(mode: ProcessMode, task: () => Promise<T>): Promise<T> => {
+    const started = Date.now();
+    renderProcess(mode, 0);
+    await delay(320);
+    renderProcess(mode, 1);
+    await delay(280);
+    renderProcess(mode, 2);
+    try {
+      const result = await task();
+      renderProcess(mode, 3);
+      await delay(240);
+      renderProcess(mode, 4, true, Date.now() - started);
+      await delay(520);
+      closeProcess();
+      return result;
+    } catch (error) {
+      closeProcess();
+      throw error;
+    }
+  };
 
   const toast = (message: string) => {
     const element = optional<HTMLElement>("#tz");
@@ -150,10 +228,40 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       button.classList.toggle("on", active);
       button.setAttribute("aria-selected", String(active));
     });
+    root.querySelectorAll<HTMLAnchorElement>(".hd nav a[data-mode]").forEach((link) => {
+      const active = link.dataset.mode === name;
+      link.classList.toggle("on", active);
+      link.setAttribute("aria-selected", String(active));
+    });
     root.querySelectorAll<HTMLElement>(".pane").forEach((pane) => {
       pane.classList.toggle("on", pane.id === `pane-${name}`);
     });
   };
+  const openAppTab = (name: string) => {
+    setTab(name);
+    appSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const revealResult = (element: HTMLElement) => {
+    window.requestAnimationFrame(() => element.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
+  root.querySelectorAll<HTMLAnchorElement>(".hd nav a").forEach((link) => {
+    const label = link.textContent?.trim().toLowerCase();
+    const mode = label?.includes("latihan") ? "latihan" : label?.includes("bedah") ? "bedah" : label?.includes("tanyo") ? "tanyo" : null;
+    if (!mode) return;
+    link.dataset.mode = mode;
+    link.href = "#app";
+    link.setAttribute("role", "tab");
+    link.setAttribute("aria-selected", String(mode === "tanyo"));
+    link.classList.toggle("on", mode === "tanyo");
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      openAppTab(mode);
+    }, { signal });
+  });
+  optional<HTMLAnchorElement>("#go")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    openAppTab("tanyo");
+  }, { signal });
   const updateSaku = () => {
     select<HTMLElement>("#sakuCount").textContent = String(saved.length);
     select<HTMLElement>("#sakuList").innerHTML = saved.length
@@ -229,6 +337,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       <h4>${escapeHtml(result.petatah_petitih.teks)}</h4>
       <p>${escapeHtml(result.petatah_petitih.makna)}</p>
     </div>`;
+    revealResult(output);
   };
   const renderEvaluation = (result: Evaluation, text: string) => {
     const output = select<HTMLElement>("#evalResult");
@@ -258,6 +367,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
         <button type="button" data-save="${escapeHtml(result.saran_kalimat_minang)}" data-arti="Saran kalimat dari evaluator" data-kato="${escapeHtml(result.target_kato)}">Simpan ke Saku Adat</button>
       </div>
     </div>`;
+    revealResult(output);
   };
   const renderBedah = (result: BedahResult) => {
     const output = select<HTMLElement>("#bedahResult");
@@ -273,6 +383,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
         <button type="button" data-save="${escapeHtml(result.saran_respons)}" data-arti="${escapeHtml(result.makna_tersirat)}" data-kato="Kato Mandaki">Simpan ke Saku Adat</button>
       </div>
     </div>`;
+    revealResult(output);
   };
 
   try {
@@ -456,11 +567,11 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     button.disabled = true;
     button.textContent = "Meracik...";
     try {
-      const result = await postJson<TanyoResult>("/api/tanyo-momen", {
+      const result = await withProcess("tanyo", () => postJson<TanyoResult>("/api/tanyo-momen", {
         situasi,
         lawanBicara: select<HTMLSelectElement>("#tanyoLawan").value,
         saluran: select<HTMLSelectElement>("#tanyoSaluran").value
-      });
+      }));
       renderTanyo(result);
     } catch (error) {
       toast(error instanceof Error ? error.message : "Gagal memuat saran.");
@@ -499,7 +610,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     input.value = "";
     select<HTMLButtonElement>("#latihKirim").disabled = true;
     try {
-      const result = await postJson<Evaluation>("/api/evaluate", {
+      const result = await withProcess("latihan", () => postJson<Evaluation>("/api/evaluate", {
         pesan: text,
         target: activeScenario.targetKato,
         lawanBicara: activeScenario.lawanBicara,
@@ -508,7 +619,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
         contohJawabanBaik: activeScenario.suggestedResponses[0],
         contohBalasanBaik: activeScenario.balasanBaik,
         contohBalasanBuruk: activeScenario.balasanBuruk
-      });
+      }));
       chat.insertAdjacentHTML("beforeend", `<div class="turn"><small>Kamu</small><p>${escapeHtml(text)}</p></div>
         <div class="turn karakter"><small>${escapeHtml(activeScenario.lawanBicara)}</small><p>${escapeHtml(result.balasan_karakter)}</p></div>`);
       renderEvaluation(result, text);
@@ -578,7 +689,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     button.disabled = true;
     button.textContent = "Membedah...";
     try {
-      const result = await postJson<BedahResult>("/api/bedah-pituah", { teks: text });
+      const result = await withProcess("bedah", () => postJson<BedahResult>("/api/bedah-pituah", { teks: text }));
       renderBedah(result);
     } catch (error) {
       toast(error instanceof Error ? error.message : "Gagal membedah.");
@@ -587,42 +698,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       button.textContent = "Bedah maknanya";
     }
   }, { signal });
-
-  const dialog = select<HTMLDialogElement>("#dlg");
-  select<HTMLFormElement>("#fm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const situasi = select<HTMLInputElement>("#sit").value.trim();
-    if (!situasi) {
-      select<HTMLInputElement>("#sit").focus();
-      toast("Ceritakan situasinya terlebih dahulu.");
-      return;
-    }
-    const relation = select<HTMLSelectElement>("#rel").value.toLowerCase();
-    const lawanBicara = relation.includes("kawan") ? "Kawan Sebaya"
-      : relation.includes("adik") ? "Adik / Kemenakan"
-        : relation.includes("mintuo") ? "Mintuo / Besan"
-          : "Mamak / Orang Tua";
-    try {
-      const result = await postJson<TanyoResult>("/api/tanyo-momen", { situasi, lawanBicara, saluran: "Lisan Langsung" });
-      const option = result.opsi_kalimat[1] || result.opsi_kalimat[0];
-      currentSentence = option.teks_minang;
-      select<HTMLElement>("#dk1").textContent = result.target_kato;
-      select<HTMLElement>("#dm").textContent = option.teks_minang;
-      select<HTMLElement>("#di").textContent = option.arti_indonesia;
-      select<HTMLElement>("#dt").textContent = option.tipe;
-      dialog.showModal();
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "Gagal memuat saran.");
-    }
-  }, { signal });
-  select<HTMLElement>("#fl").addEventListener("click", () => select<HTMLElement>("#fl").classList.toggle("f"), { signal });
-  select<HTMLButtonElement>("#bf").addEventListener("click", () => select<HTMLElement>("#fl").classList.toggle("f"), { signal });
-  select<HTMLButtonElement>("#bx").addEventListener("click", () => dialog.close(), { signal });
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
-  }, { signal });
-  select<HTMLButtonElement>("#ba").addEventListener("click", () => speak(currentSentence), { signal });
-  select<HTMLButtonElement>("#bc").addEventListener("click", () => void copy(currentSentence), { signal });
 
   const drawer = select<HTMLElement>("#sakuDrawer");
   const openSaku = () => drawer.classList.add("on");
@@ -650,8 +725,11 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       toast("Saku Adat tidak bisa diperbarui di browser ini.");
     }
   }, { signal });
-  root.querySelectorAll<HTMLAnchorElement>(".hd nav a[href='#top'], .hd .cta").forEach((link) => {
-    link.addEventListener("click", () => setTimeout(() => optional<HTMLInputElement>("#sit")?.focus({ preventScroll: true }), 400), { signal });
+  root.querySelectorAll<HTMLAnchorElement>(".hd nav a[href='#top'], #go, .ft a[href='#top']").forEach((link) => {
+    link.setAttribute("href", "#app");
+  });
+  root.querySelectorAll<HTMLAnchorElement>(".hd nav a[href='#app'], .hd .cta, .ft a[href='#app']").forEach((link) => {
+    link.addEventListener("click", () => setTimeout(() => select<HTMLInputElement>("#tanyoSituasi").focus({ preventScroll: true }), 400), { signal });
   });
 
   const header = select<HTMLElement>("#hd");
@@ -689,6 +767,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
 
   return () => {
     listeners.abort();
+    closeProcess();
     if (frame) window.cancelAnimationFrame(frame);
     if (toastTimer) clearTimeout(toastTimer);
     if (speechTimer) clearTimeout(speechTimer);
