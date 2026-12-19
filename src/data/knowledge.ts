@@ -83,6 +83,12 @@ export interface Kosakata {
   cocokUntuk: KatoType[] | "umum";
 }
 
+export const SUMBER_LOGAT = {
+  judul: "Gengsi Pakai Bahasa Minang di Forum Resmi? #Shorts",
+  url: "https://youtube.com/shorts/zKNxLJlMuCI?si=oFdZLa-qxykFwpH8",
+  catatan: "rujukan logat dan gaya bahasa Minang"
+} as const;
+
 export const SUMBER_RUJUKAN = [
   "Kamus Minangkabau-Indonesia (Balai Bahasa Provinsi Sumatera Barat, Kemendikbudristek)",
   "KBBI VI Daring (kosakata serapan/bersinggungan Minang)",
@@ -90,7 +96,8 @@ export const SUMBER_RUJUKAN = [
   "Alm. Idrus Hakimy Dt Rajo Panghulu (kumpulan petatah-petitih Minangkabau)",
   "Pariaman Today: Kumpulan Pepatah-Petitih Minangkabau (Alm. Idrus Hakimy Dt Rajo Panghulu)",
   "Kumparan: 143 Kosakata Bahasa Minang dalam KBBI (KBBI VI Daring)",
-  "Koreksi pengguna: abak=ayah, atok=atap, ijau=hijau"
+  "Koreksi pengguna: abak=ayah, atok=atap, ijau=hijau",
+  `YouTube Shorts: ${SUMBER_LOGAT.judul} (${SUMBER_LOGAT.catatan}) — ${SUMBER_LOGAT.url}`
 ];
 
 export const PETATAH_PETITIH: PetatahPetitih[] = [

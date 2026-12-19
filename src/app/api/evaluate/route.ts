@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, pickPetatah, RAG_CONTEXT, validPetatah, normalize, KATO_NAN_AMPEK, normalizeKatoName, SUMBER_RUJUKAN, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
+import { callGeminiJSON, pickPetatah, RAG_CONTEXT, validPetatah, normalize, KATO_NAN_AMPEK, normalizeKatoName, SUMBER_LOGAT, SUMBER_RUJUKAN, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
 
 export const runtime = "nodejs";
 
@@ -211,7 +211,7 @@ export async function POST(req: NextRequest) {
 Nilai kalimat pengguna berdasarkan target Kato Nan Ampek dan konteks budaya Minang.
 
 ATURAN:
-1. Gunakan KONTEKS KURASI (Kamus Minangkabau-Indonesia Balai Bahasa Sumbar, KBBI, Kato Nan Ampek/petatah-petitih LKAAM-BAM). DILARANG mengarang petatah-petitih baru.
+1. Gunakan KONTEKS KURASI (Kamus Minangkabau-Indonesia Balai Bahasa Sumbar, KBBI, Kato Nan Ampek/petatah-petitih LKAAM-BAM, dan rujukan logat/gaya bahasa Minang "${SUMBER_LOGAT.judul}" — ${SUMBER_LOGAT.url}). DILARANG mengarang petatah-petitih baru.
 2. Bahasa Minang harus natural.
 3. Skor 0-100. status_etika: "Tepat" (>=80), "Cukup Tepat" (60-79), "Kurang Tepat" (<60).
 4. breakdown_skor: etika_posisi, kehalusan_diksi, relevansi_filosofi (0-100).

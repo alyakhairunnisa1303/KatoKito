@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, pickPetatah, RAG_CONTEXT, normalize, PETATAH_PETITIH, SUMBER_RUJUKAN } from "@/lib/rag";
+import { callGeminiJSON, pickPetatah, RAG_CONTEXT, normalize, PETATAH_PETITIH, SUMBER_LOGAT, SUMBER_RUJUKAN } from "@/lib/rag";
 
 export const runtime = "nodejs";
 
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
 
 ATURAN PALING PENTING:
 1. JIKA ungkapan pengguna ADA di KONTEKS KURASI, kamu WAJIB memakai arti dan makna yang PERSIS sama dari kurasi. DILARANG mengubah, merangkai ulang, atau menambah makna.
-2. Konteks kurasi disusun berdasarkan rujukan Kamus Minangkabau-Indonesia (Balai Bahasa Sumbar/Kemendikbudristek), KBBI, dan Kato Nan Ampek/petatah-petitih (LKAAM/BAM). Jangan mengarang petatah baru.
+2. Konteks kurasi disusun berdasarkan rujukan Kamus Minangkabau-Indonesia (Balai Bahasa Sumbar/Kemendikbudristek), KBBI, Kato Nan Ampek/petatah-petitih (LKAAM/BAM), dan rujukan logat/gaya bahasa Minang "${SUMBER_LOGAT.judul}" — ${SUMBER_LOGAT.url}. Jangan mengarang petatah baru.
 3. arti_harfiah = apa yang tertulis. makna_tersirat = pesan sebenarnya. nuansa singkat.
 4. saran_respons: 1 kalimat Minang halus dengan 'ambo' dan sapaan hormat.
 5. Keluarkan HANYA JSON valid.

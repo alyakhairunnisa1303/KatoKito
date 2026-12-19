@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SCENARIOS, Scenario } from "@/data/scenarios";
-import { KATO_NAN_AMPEK } from "@/data/knowledge";
+import { KATO_NAN_AMPEK, SUMBER_LOGAT } from "@/data/knowledge";
 import type { Evaluation } from "@/app/api/evaluate/route";
 import VoiceInput from "@/components/VoiceInput";
 import EvaluatorCard from "@/components/EvaluatorCard";
@@ -605,6 +605,7 @@ export default function Home() {
         <footer className="mt-10 rounded-2xl border border-[var(--line)] bg-white/70 p-4 text-[11px] leading-relaxed text-[#7a6a5d]">
           <p className="font-semibold text-[#6c5b4c]">Catatan budaya & privasi</p>
           <p className="mt-1">KatoLoka adalah alat bantu belajar. Validasi akhir tetap pada Niniak Mamak, urang tuo, dan rujukan adat (LKAAM/BAM). Input suara diproses oleh layanan Speech-to-Text browser/penyedia; jangan masukkan data pribadi sensitif.</p>
+          <p className="mt-1">Rujukan logat dan gaya bahasa Minang: <a href={SUMBER_LOGAT.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--maroon)] underline">{SUMBER_LOGAT.judul}</a>.</p>
         </footer>
       </div>
 
