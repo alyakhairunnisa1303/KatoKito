@@ -1384,3 +1384,85 @@
             }
         }
 
+        /* Clearer, touch-friendly feature navigation and roleplay choices. */
+        #app .app-tabs button { cursor: pointer; font-weight: 600; }
+        #app .app-tabs button:focus-visible,
+        #app .saku-btn:focus-visible,
+        #app .roleplay-choices button:focus-visible,
+        #app #scenarios button:focus-visible,
+        #app .chips button:focus-visible {
+            outline: 3px solid color-mix(in srgb, var(--gold) 78%, white);
+            outline-offset: 2px;
+        }
+        #app #scenarios:not([hidden]) {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+        #app #scenarios button {
+            position: relative;
+            display: grid;
+            align-content: start;
+            gap: 7px;
+            min-height: 112px;
+            padding: 14px 16px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: color-mix(in srgb, #fff 48%, var(--card));
+            color: var(--ink);
+            text-align: left;
+            cursor: pointer;
+            transition: border-color .2s, background .2s, transform .2s, box-shadow .2s;
+        }
+        #app #scenarios button:hover,
+        #app #scenarios button.is-active {
+            border-color: var(--red);
+            background: color-mix(in srgb, var(--red) 7%, var(--card));
+            box-shadow: 0 10px 24px -20px var(--red);
+            transform: translateY(-2px);
+        }
+        #app #scenarios button b { font-size: 13px; line-height: 1.35; color: var(--ink); }
+        #app #scenarios button span { color: var(--mut); font-size: 11px; line-height: 1.45; }
+        #app #scenarios button small {
+            justify-self: start;
+            margin-top: auto;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--gold) 18%, transparent);
+            padding: 4px 8px;
+            color: var(--red);
+            font-size: 10px;
+            font-weight: 700;
+        }
+        #app #scenarios button.scenario-random {
+            display: flex;
+            min-height: 48px;
+            align-items: center;
+            justify-content: center;
+            border-style: dashed;
+            color: var(--red);
+            text-align: center;
+        }
+        #app .form-grid { align-items: end; }
+        #app .speak-turn { min-height: 38px; margin-top: 8px; padding: 8px 12px; font-size: 10px; letter-spacing: .06em; }
+        #app .fld input:focus-visible,
+        #app .fld select:focus-visible,
+        #app .fld textarea:focus-visible {
+            outline: 3px solid color-mix(in srgb, var(--gold) 60%, transparent);
+            border-color: var(--red);
+        }
+        @media (max-width: 720px) {
+            #app .app-meta { top: 56px; gap: 10px; }
+            #app .app-meta .mk { margin: 0; }
+            #app .app-tabs { scroll-snap-type: x proximity; }
+            #app .app-tabs button { scroll-snap-align: start; }
+            #app .pane { padding: 22px 18px; }
+            #app .form-grid { grid-template-columns: minmax(0, 1fr); }
+            #app .fld.full { grid-column: auto; }
+            #app #scenarios:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+            #app #scenarios button { min-height: 96px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #app #scenarios button, #app .pane.on { animation: none; transition: none; }
+        }
+

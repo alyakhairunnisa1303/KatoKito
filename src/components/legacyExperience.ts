@@ -189,7 +189,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   if (roleplayLead) roleplayLead.textContent = "Pilih lawan bicara dan skenario, lalu balas lewat teks atau suara. Karakter merespons sebagai lawan bicara; koreksi dan alasan penilaian muncul di setiap giliran.";
   const appMeta = optional<HTMLElement>("#app .app-meta");
   if (appMeta && !optional("#privacyNote")) {
-    appMeta.insertAdjacentHTML("afterend", `<p class="app-note privacy-note" id="privacyNote">Jangan masukkan nama lengkap atau rahasia pribadi. Pada permintaan yang memakai Gemini, teks terkait dikirim ke layanan Gemini; Saku Adat tetap tersimpan di browser ini.</p>`);
+    appMeta.insertAdjacentHTML("afterend", `<p class="app-note privacy-note" id="privacyNote">Jangan masukkan nama lengkap atau rahasia pribadi. Teks yang diproses Gemini dikirim ke layanan Gemini; audio pelafalan dijalankan oleh suara yang tersedia di perangkat. Saku Adat tetap tersimpan di browser ini.</p>`);
   }
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let speechTimer: ReturnType<typeof setTimeout> | undefined;
@@ -275,7 +275,12 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "id-ID";
-    utterance.rate = 0.9;
+    utterance.rate = 0.88;
+    utterance.pitch = 0.96;
+    const voices = window.speechSynthesis.getVoices();
+    utterance.voice = voices.find((voice) => voice.lang.toLowerCase() === "id-id")
+      || voices.find((voice) => voice.lang.toLowerCase().startsWith("id-"))
+      || null;
     window.speechSynthesis.speak(utterance);
   };
   const copy = async (text: string) => {
@@ -682,8 +687,9 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       <p class="roleplay-selected" id="roleplaySelected" hidden></p>
     </section>`);
   }
+  select<HTMLElement>("#scenarios").setAttribute("aria-label", "Pilih skenario latihan");
   select<HTMLElement>("#scenarios").innerHTML = SCENARIOS.map((scenario, index) =>
-    `<button type="button" data-scenario="${index}">${escapeHtml(scenario.title)}</button>`
+    `<button type="button" data-scenario="${index}" aria-pressed="false"><b>${escapeHtml(scenario.title)}</b><span>${escapeHtml(scenario.subtitle)}</span><small>${escapeHtml(scenario.tingkat)}</small></button>`
   ).join("");
   select<HTMLElement>("#scenarios").hidden = true;
   if (!optional<HTMLDetailsElement>(".custom-scenario")) {
@@ -761,8 +767,8 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     select<HTMLElement>("#roleplaySelected").hidden = false;
     const matches = SCENARIOS.map((scenario, index) => ({ scenario, index })).filter(({ scenario }) => scenario.targetKato === kato);
     scenarioList.innerHTML = matches.map(({ scenario, index }) =>
-      `<button type="button" data-scenario="${index}">${escapeHtml(scenario.title)}</button>`
-    ).join("") + (matches.length > 1 ? `<button type="button" data-random-scenario>Situasi lain</button>` : "");
+      `<button type="button" data-scenario="${index}" aria-pressed="false"><b>${escapeHtml(scenario.title)}</b><span>${escapeHtml(scenario.subtitle)}</span><small>${escapeHtml(scenario.tingkat)}</small></button>`
+    ).join("") + (matches.length > 1 ? `<button type="button" class="scenario-random" data-random-scenario>↻ Situasi lain</button>` : "");
     scenarioList.hidden = false;
     customScenario.hidden = false;
     const lawanSelect = select<HTMLSelectElement>("#customScenarioLawan");
@@ -781,7 +787,12 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   const startScenario = (scenario: Scenario) => {
     activeScenario = scenario;
     turns = 0;
-    chat.innerHTML = `<p class="app-note roleplay-direction">Kamu berlatih sebagai diri sendiri. Karakter lawan bicara: <b>${escapeHtml(scenario.lawanBicara)}</b>.</p><div class="turn karakter"><small>${escapeHtml(scenario.lawanBicara)}</small><p>${escapeHtml(scenario.openingLine)}</p><small class="translation">${escapeHtml(scenario.openingTranslation)}</small></div><p class="app-note">Situasi: ${escapeHtml(scenario.situasi)}</p>`;
+    scenarioList.querySelectorAll<HTMLButtonElement>("[data-scenario]").forEach((button) => {
+      const selected = Number(button.dataset.scenario) === SCENARIOS.indexOf(scenario);
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    chat.innerHTML = `<p class="app-note roleplay-direction">Kamu berlatih sebagai diri sendiri. Karakter lawan bicara: <b>${escapeHtml(scenario.lawanBicara)}</b>.</p><div class="turn karakter"><small>${escapeHtml(scenario.lawanBicara)}</small><p>${escapeHtml(scenario.openingLine)}</p><small class="translation">${escapeHtml(scenario.openingTranslation)}</small><button type="button" class="btn ghost speak-turn" data-say="${escapeHtml(scenario.openingLine)}">Dengarkan tuturan Minang</button></div><p class="app-note">Situasi: ${escapeHtml(scenario.situasi)}</p>`;
     evalResult.innerHTML = "";
     select<HTMLTextAreaElement>("#latihInput").focus();
   };
@@ -879,7 +890,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
         contohBalasanBuruk: scenario.balasanBuruk
       }));
       chat.insertAdjacentHTML("beforeend", `<div class="turn"><small>Kamu</small><p>${escapeHtml(text)}</p></div>
-        <div class="turn karakter"><small>${escapeHtml(scenario.lawanBicara)}</small><p>${escapeHtml(result.balasan_karakter)}</p></div>`);
+        <div class="turn karakter"><small>${escapeHtml(scenario.lawanBicara)}</small><p>${escapeHtml(result.balasan_karakter)}</p><button type="button" class="btn ghost speak-turn" data-say="${escapeHtml(result.balasan_karakter)}">Dengarkan tuturan Minang</button></div>`);
       renderEvaluation(result, text);
       if (turns < scenario.maxTurns) toast(`Giliran ${turns} dari ${scenario.maxTurns}`);
     } catch (error) {
