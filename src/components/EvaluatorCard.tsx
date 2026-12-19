@@ -149,3 +149,7 @@ export default function EvaluatorCard({
   );
 }
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> master

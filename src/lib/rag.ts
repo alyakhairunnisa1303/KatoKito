@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 ﻿import { buildKnowledgeContext as _b, KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_RUJUKAN, pickPetatah as _pick, normalizeKatoName } from "@/data/knowledge";
 import type { KatoType } from "@/data/knowledge";
+=======
+﻿import { buildKnowledgeContext as _b, KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_LOGAT, SUMBER_RUJUKAN, pickPetatah as _pick, normalizeKatoName, getMamakTemplate, isMamakLawan, getPetatahById } from "@/data/knowledge";
+import type { KatoType, MamakTemplate } from "@/data/knowledge";
+>>>>>>> master
 
 export const RAG_CONTEXT = _b();
 
@@ -19,7 +24,11 @@ export async function callGeminiJSON(system: string, prompt: string): Promise<un
   const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
   if (!apiKey) return null;
   const controller = new AbortController();
+<<<<<<< HEAD
   const timeout = setTimeout(() => controller.abort(), 2500);
+=======
+  const timeout = setTimeout(() => controller.abort(), 12000);
+>>>>>>> master
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -65,10 +74,17 @@ export function validPetatah(teks: string, context: string): string {
 
 export function guessKato(lawan: string): KatoType {
   const l = lawan.toLowerCase();
+<<<<<<< HEAD
   if (l.match(/mamak|ortu|orang tua|ayah|ibu|bapak|uni|uda|guru|tetua|niniak|penghulu|\bpak\b|\bbuk\b|\bmak\b/)) return "Kato Mandaki";
   if (l.match(/adik|kemenakan|anak|keponakan/)) return "Kato Manurun";
   if (l.match(/sebaya|kawan|teman|sahabat|kolega/)) return "Kato Mandata";
   if (l.match(/mertua|mintuo|besan|sumando|ipar/)) return "Kato Malereang";
+=======
+  if (l.match(/mamak|ortu|orang tua|ayah|ibu|bapak|uni|uda|guru|tetua|nenek|andung|inyik|niniak|penghulu|\bpak\b|\bbuk\b|\bmak\b/)) return "Kato Mandaki";
+  if (l.match(/adik|kemenakan|anak|keponakan/)) return "Kato Manurun";
+  if (l.match(/sebaya|kawan|teman|sahabat|kolega/)) return "Kato Mandata";
+  if (l.match(/mertua|mintuo|besan|sumando|ipar/)) return "Kato Malereng";
+>>>>>>> master
   return "Kato Mandaki";
 }
 
@@ -88,4 +104,9 @@ export function pickPetatah(context: string) {
   return _pick(context);
 }
 
+<<<<<<< HEAD
 export { KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_RUJUKAN, normalizeKatoName };
+=======
+export { KATO_NAN_AMPEK, PETATAH_PETITIH, KOSAKATA, SUMBER_LOGAT, SUMBER_RUJUKAN, normalizeKatoName, getMamakTemplate, isMamakLawan, getPetatahById };
+export type { MamakTemplate };
+>>>>>>> master
