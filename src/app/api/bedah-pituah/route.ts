@@ -1,9 +1,10 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, pickPetatah, RAG_CONTEXT, normalize, PETATAH_PETITIH, SUMBER_LOGAT, SUMBER_RUJUKAN } from "@/lib/rag";
+import { callGeminiJSONWithSearch, RAG_CONTEXT, normalize, PETATAH_PETITIH, PETATAH_PEMULA, SUMBER_LOGAT, SUMBER_RUJUKAN } from "@/lib/rag";
+import { deescalationReply, detectAbusiveLanguage, SUMBER_BAHASA_KASAR } from "@/lib/speech-safety";
 
 export const runtime = "nodejs";
 
-type Req = { teks: string };
+type Req = { teks: string; konteks?: string };
 type BedahOut = {
   ungkapan_asli: string;
   arti_harfiah: string;
@@ -15,6 +16,11 @@ type BedahOut = {
   rujukan?: string[];
   status_kurasi?: string;
   penjelasan_makna?: string;
+  makna_kiasan?: string[];
+  nuansa_positif?: string;
+  nuansa_perlu_diperhatikan?: string;
+  contoh_penggunaan?: string[];
+  konteks_pengguna?: string;
 };
 
 const normKata = (s: string) => normalize(s).replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
@@ -28,8 +34,8 @@ function mirip(a: string, b: string) {
   const ka = kataInti(a); const kb = kataInti(b);
   if (!ka.size || !kb.size) return 0;
   let irisan = 0;
-  for (const k of ka) if (kb.has(k) || [...kb].some((x) => x.startsWith(k.slice(0, 4)) || k.startsWith(x.slice(0, 4)))) irisan++;
-  return irisan / Math.max(ka.size, kb.size);
+  for (const k of ka) if (kb.has(k)) irisan++;
+  return irisan / (ka.size + kb.size - irisan);
 }
 
 function cocokKurasi(teks: string) {
@@ -37,26 +43,35 @@ function cocokKurasi(teks: string) {
   let best: { p: typeof PETATAH_PETITIH[number]; skor: number } | null = null;
   for (const p of PETATAH_PETITIH) {
     const np = normKata(p.teks);
-    const skor = Math.max(mirip(teks, p.teks), n.includes(np.slice(0, 14)) || np.includes(n.slice(0, 14)) ? 0.9 : 0, n === np ? 1 : 0);
+    const aliasCocok = p.variasi?.some((variasi) => n === normKata(variasi)) ? 1 : 0;
+    const skor = Math.max(mirip(teks, p.teks), n === np ? 1 : 0, aliasCocok);
     if (!best || skor > best.skor) best = { p, skor };
   }
-  return best && best.skor >= 0.34 ? best.p : null;
+  return best && best.skor >= 0.72 ? best.p : null;
 }
 
-function canonical(teks: string, saran?: string): BedahOut | null {
+function canonical(teks: string, konteks?: string): BedahOut | null {
   const p = cocokKurasi(teks);
   if (!p) return null;
+  const belajar = PETATAH_PEMULA[p.id];
   return {
     ungkapan_asli: teks,
     arti_harfiah: p.arti,
     makna_tersirat: p.makna,
     nuansa: p.konteks.includes("malereng") ? "Teguran halus / Sindiran sopan" : p.konteks.includes("nasihat") ? "Nasihat / Pengingat Adat" : "Pesan Adat / Pengingat",
-    saran_respons: saran || "Baik Mak/Uda, tarimo kasih ateh pituahnyo. InsyaAllah akan ambo jago elok-elok.",
+    saran_respons: "Baik Mak/Uda, tarimo kasih ateh pituahnyo. InsyaAllah akan ambo jago elok-elok.",
     sumber: "KURASI LOKAL (terkunci) / makna tidak diubah AI",
     rujukan_kurasi: p.teks,
-    rujukan: [p.rujukan, ...SUMBER_RUJUKAN],
+    rujukan: belajar
+      ? [belajar.rujukan, belajar.url, ...(belajar.rujukan_tambahan || []).flatMap((item) => [item.rujukan, item.url]), ...SUMBER_RUJUKAN]
+      : [p.rujukan, "Kamus Pepatah Minangkabau, FBS Universitas Negeri Padang (portal pencarian; cocokkan variasi ungkapan)", "https://pepatahminang.fbs.unp.ac.id/search", ...SUMBER_RUJUKAN],
     status_kurasi: "cocok dengan petatah kurasi",
-    penjelasan_makna: `Pituah ini mengajarkan: ${p.makna} Kiasan ini dipakai untuk mengingatkan dengan cara yang halus, agar pesan adat sampai tanpa menyinggung perasaan.`
+    penjelasan_makna: belajar?.penjelasan || `Maksud sederhananya: ${p.makna} Ungkapan ini berasal dari kumpulan pepatah Minangkabau; penggunaan dan nuansanya bisa berbeda menurut konteks serta daerah.`,
+    makna_kiasan: belajar?.makna_kiasan,
+    nuansa_positif: belajar?.nuansa_positif,
+    nuansa_perlu_diperhatikan: belajar?.nuansa_perlu_diperhatikan,
+    contoh_penggunaan: belajar?.contoh_penggunaan,
+    konteks_pengguna: konteks?.trim().slice(0, 500) || undefined
   };
 }
 
@@ -64,14 +79,34 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Req;
     if (!body.teks?.trim()) return NextResponse.json({ error: "Teks kosong" }, { status: 400 });
+    const konteks = body.konteks?.trim().slice(0, 500);
+
+    if (detectAbusiveLanguage(body.teks).length) {
+      const reply = deescalationReply("Kato Mandata");
+      return NextResponse.json({
+        ungkapan_asli: body.teks,
+        arti_harfiah: "Tuturan ini memuat kata yang dapat dipakai sebagai makian; ini bukan penetapan makna adat.",
+        makna_tersirat: "Tuturan berpotensi menghina atau melukai. Niat penutur tetap bergantung pada hubungan, nada, dan situasi.",
+        nuansa: "Kasar atau berpotensi menyinggung; konteks perlu diperhatikan.",
+        saran_respons: reply.ringkas,
+        sumber: "Pemeriksaan tutur lokal; bukan tafsir petatah-petitih",
+        rujukan: [...SUMBER_RUJUKAN, ...SUMBER_BAHASA_KASAR],
+        status_kurasi: "terdeteksi sebagai bahasa kasar, bukan petatah kurasi",
+        penjelasan_makna: `Balasan yang bisa dipakai: “${reply.artiRingkas}” Jangan membalas makian; jika suasana memanas, hentikan percakapan dan cari bantuan orang tepercaya.`,
+        konteks_pengguna: konteks
+      } satisfies BedahOut);
+    }
+
+    const tetapan = canonical(body.teks, konteks);
+    if (tetapan && !konteks) return NextResponse.json(tetapan);
 
     const system = `Kamu adalah "KatoLoka", Mamak Digital yang membantu generasi muda memahami kiasan/petatah-petitih Minangkabau.
 
 ATURAN PALING PENTING:
-1. JIKA ungkapan pengguna ADA di KONTEKS KURASI, kamu WAJIB memakai arti dan makna yang PERSIS sama dari kurasi. DILARANG mengubah, merangkai ulang, atau menambah makna.
-2. Konteks kurasi disusun berdasarkan rujukan Kamus Minangkabau-Indonesia (Balai Bahasa Sumbar/Kemendikbudristek), KBBI, Kato Nan Ampek/petatah-petitih (LKAAM/BAM), dan rujukan logat/gaya bahasa Minang "${SUMBER_LOGAT.judul}" — ${SUMBER_LOGAT.url}. Jangan mengarang petatah baru.
-3. arti_harfiah = apa yang tertulis. makna_tersirat = pesan sebenarnya. nuansa singkat.
-4. saran_respons: 1 kalimat Minang halus dengan 'ambo' dan sapaan hormat.
+1. Jika ungkapan cocok dengan kurasi lokal, makna kurasi adalah acuan tetap; cari hanya penerapan kontekstualnya. Jika tidak cocok, cari ungkapan persis dan variasi ejaan melalui Google Search; dahulukan repositori pemerintah, perguruan tinggi, kamus, atau sumber budaya yang jelas.
+2. Jangan mengarang arti, asal-usul, atau adat pemakaiannya. Bedakan arti harfiah dari makna kiasan dan jelaskan bila ada variasi tafsir.
+3. Jika pencarian tidak menemukan rujukan yang benar-benar membahas ungkapan ini, isi semua tafsir dengan status belum terverifikasi.
+4. Beri penjelasan sederhana untuk pelajar. Saran respons harus sopan, netral, dan tidak mengklaim adat yang tidak ditemukan sumbernya.
 5. Keluarkan HANYA JSON valid.
 
 KONTEKS KURASI (sumber kebenaran):
@@ -84,35 +119,53 @@ FORMAT JSON:
   "makna_tersirat": "...",
   "nuansa": "...",
   "saran_respons": "...",
-  "penjelasan_makna": "..."
+  "penjelasan_makna": "...",
+  "makna_kiasan": ["..."],
+  "nuansa_positif": "...",
+  "nuansa_perlu_diperhatikan": "...",
+  "contoh_penggunaan": ["..."]
 }`;
 
-    const prompt = `Ungkapan/pesan yang perlu dibedah:\n"${body.teks}"\n\nBedah sesuai aturan. Jika ada di kurasi, salin maknanya persis.`;
-    const out = (await callGeminiJSON(system, prompt)) as BedahOut | null;
-    const tetapan = canonical(body.teks, out?.saran_respons);
-    if (tetapan) return NextResponse.json(tetapan);
+    const prompt = `Cari di web ungkapan/pesan Minangkabau ini, termasuk variasi ejaan yang wajar: "${body.teks}". Konteks ketika ungkapan didengar: ${konteks || "tidak diberikan"}. Gunakan hasil pencarian yang secara langsung mendukung tafsir, bukan hanya menyebut kata yang sama. Jelaskan sederhana untuk remaja/pemula. Bila konteks diberikan, jelaskan bagaimana makna ungkapan mungkin diterapkan di situasi itu, dan pisahkan tafsir bersumber dari dugaan. Beri 1-3 makna kiasan, nuansa positif dan kemungkinan nuansa bila dipakai berlebihan (jika memang relevan; jangan dipaksakan), serta 1-2 contoh penggunaan buatan yang jelas ditandai sebagai contoh. Jangan mengklaim contoh sebagai kutipan sumber. Jika sumber tidak cukup, katakan belum terverifikasi dan jangan isi tafsir spekulatif.\n\nKeluarkan JSON dengan field ungkapan_asli, arti_harfiah, makna_tersirat, makna_kiasan (array), nuansa, nuansa_positif, nuansa_perlu_diperhatikan, contoh_penggunaan (array), saran_respons, penjelasan_makna.`;
+    const grounded = await callGeminiJSONWithSearch(system, prompt);
+    const out = grounded?.value as BedahOut | null | undefined;
 
-    if (out && out.makna_tersirat && out.saran_respons) {
+    if (tetapan) {
+      if (out?.penjelasan_makna && grounded?.sources.length) {
+        tetapan.penjelasan_makna = `${tetapan.penjelasan_makna} Dalam konteks yang kamu ceritakan: ${out.penjelasan_makna}`;
+        tetapan.rujukan = [...new Set([...(grounded.sources || []), ...(tetapan.rujukan || [])])];
+        tetapan.sumber = "Kurasi lokal + penerapan konteks dari AI dengan rujukan web";
+      } else {
+        tetapan.penjelasan_makna = `${tetapan.penjelasan_makna} Konteks sudah dicatat, tetapi penerapan khususnya belum dapat dipastikan dari sumber tambahan.`;
+      }
+      return NextResponse.json(tetapan);
+    }
+
+    if (out && out.makna_tersirat && out.saran_respons && grounded?.sources.length) {
       out.ungkapan_asli = body.teks;
-      out.sumber = out.sumber || "Gemini Flash (di luar kurasi)";
-      out.rujukan = SUMBER_RUJUKAN;
-      out.status_kurasi = "di luar daftar kurasi (perkiraan hati-hati)";
-      out.penjelasan_makna = out.penjelasan_makna || `Makna pituah ini: ${out.makna_tersirat} Gunakan penjelasan ini sebagai pegangan awal; validasi adat tetap pada Niniak Mamak & LKAAM.`;
+      out.konteks_pengguna = konteks;
+      out.sumber = "AI mencari web; belum masuk kurasi lokal";
+      out.rujukan = grounded.sources;
+      out.status_kurasi = "ditemukan lewat pencarian web; perlu verifikasi penutur setempat";
+      out.penjelasan_makna = `${out.penjelasan_makna || "Penjelasan sementara berdasarkan sumber web."} Tafsir di luar kurasi ini bersifat sementara; variasi makna bisa berbeda menurut daerah dan konteks.`;
       return NextResponse.json(out);
     }
 
-    const p = pickPetatah(body.teks);
     return NextResponse.json({
       ungkapan_asli: body.teks,
-      arti_harfiah: p.arti,
-      makna_tersirat: p.makna,
-      nuansa: "Pesan Adat / Pengingat",
-      saran_respons: "Baik Mak/Uda, tarimo kasih ateh pituahnyo. InsyaAllah akan ambo jago elok-elok.",
-      sumber: "Aturan kurasi lokal + Mini-RAG",
-      rujukan_kurasi: p.teks,
-      rujukan: [p.rujukan, ...SUMBER_RUJUKAN],
-      status_kurasi: "di luar daftar - makna diperkirakan dari kiasan terdekat",
-      penjelasan_makna: `Makna pituah ini: ${p.makna} Karena ungkapan tidak ada di daftar kurasi, perlakukan penjelasan ini sebagai perkiraan; validasi adat tetap pada Niniak Mamak & LKAAM.`
+      arti_harfiah: "Belum dapat dipastikan dari rujukan lokal yang tersedia.",
+      makna_tersirat: "Ungkapan ini belum cocok dengan petatah-petitih yang ada di kurasi, jadi maknanya tidak ditebak.",
+      nuansa: "Belum terverifikasi",
+      saran_respons: "Maaf, ambo alun paham maksud kato tu. Buliah dijalehkan saketek?",
+      sumber: grounded?.error === "quota" ? "Kuota Gemini habis; makna tidak ditebak" : grounded?.error === "missing_key" ? "Pencarian AI belum dikonfigurasi; makna tidak ditebak" : "Pencarian AI tidak mengembalikan rujukan yang cukup untuk memastikan makna",
+      rujukan: [],
+      status_kurasi: "belum ditemukan; tidak ditafsirkan",
+      konteks_pengguna: konteks,
+      penjelasan_makna: grounded?.error === "quota"
+        ? "Kuota Gemini untuk saat ini habis, jadi sistem beralih ke mode lokal. Makna tidak ditebak; coba lagi setelah kuota tersedia."
+        : grounded?.error === "missing_key"
+          ? "Pencarian web AI belum dikonfigurasi. Tambahkan GEMINI_API_KEY untuk mengaktifkannya; sementara itu sistem memakai kurasi lokal dan tidak menebak makna."
+          : "Belum ada sumber web yang berhasil mendukung tafsir yang cukup meyakinkan. Periksa ejaan dan konteks, atau tambahkan rujukan/pituah lengkap; sistem tidak akan mengarang makna."
     });
   } catch {
     return NextResponse.json({ error: "Gagal membedah" }, { status: 500 });

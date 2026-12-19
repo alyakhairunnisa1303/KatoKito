@@ -1,11 +1,12 @@
-﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, guessKato, pickPetatah, RAG_CONTEXT, validPetatah, KATO_NAN_AMPEK, normalize, normalizeKatoName, findKosakata, SUMBER_LOGAT, SUMBER_RUJUKAN, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
+import { NextRequest, NextResponse } from "next/server";
+import { callGeminiJSONWithSearch, guessKato, pickPetatah, RAG_CONTEXT, validPetatah, KATO_NAN_AMPEK, PETATAH_PETITIH, normalize, normalizeKatoName, findKosakata, SUMBER_LOGAT, SUMBER_RUJUKAN, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
 import type { MamakTemplate } from "@/lib/rag";
 import type { KatoType } from "@/data/knowledge";
+import { deescalationReply, detectAbusiveLanguage, SUMBER_BAHASA_KASAR } from "@/lib/speech-safety";
 
 export const runtime = "nodejs";
 
-type Req = { situasi: string; lawanBicara: string; saluran: string; level?: "pemula" | "fasih" };
+type Req = { situasi: string; lawanBicara: string; saluran: string; level?: "pemula" | "fasih"; konteksTambahan?: string };
 
 type TanyoOut = {
   target_kato: string;
@@ -95,7 +96,7 @@ function beliDariNenekHasil(body: Req): TanyoOut {
 function mamakHasil(body: Req, t: MamakTemplate): TanyoOut {
   const rule = KATO_NAN_AMPEK[0];
   const p = getPetatahById(t.petatahId);
-  return {
+  const result: TanyoOut = {
     target_kato: "Kato Mandaki",
     alasan_kato: `Lawan bicara "${body.lawanBicara}" menuntut Kato Mandaki: ${rule.ciri}`,
     opsi_kalimat: [
@@ -107,6 +108,59 @@ function mamakHasil(body: Req, t: MamakTemplate): TanyoOut {
     petatah_petitih: { teks: p.teks, makna: p.makna },
     rujukan: SUMBER_RUJUKAN,
     sumber: "Kurasi Mamak (Kamus/ABS-SBK) + Mini-RAG"
+  };
+  if (/(dana|biaya|anggaran|keuangan|terbatas|kamampuan)/.test(normalize(body.situasi))) {
+    result.opsi_kalimat = [
+      {
+        tipe: "Ringkas (Chat WA)",
+        teks_minang: "Ampun Mamak, dana keluarga alun cukuik untuak acara gadang. Buliah kito rundiang baliak supayo sasuai jo kamampuan kito?",
+        fonetik_baca: "Am-pun Ma-mak, da-na ke-lu-ar-ga a-lun cu-kuik un-tuak a-ca-ra ga-dang. Bu-liah ki-to run-di-ang ba-liak su-pa-yo sa-su-ai jo ka-mam-pu-an ki-to?",
+        arti_indonesia: "Mohon Mamak, dana keluarga belum cukup untuk acara besar. Bolehkah kita membicarakannya lagi agar sesuai kemampuan kita?"
+      },
+      {
+        tipe: "Halus (Lisan)",
+        teks_minang: "Ampun Mamak, ambo hargoi bana niaik Mamak. Cuma ambo raso dana keluarga alun cukuik untuak acara gadang. Eloknyo kito rundiang baliak, supayo acara ko tetap rancak jo sasuai kamampuan keluarga.",
+        fonetik_baca: "Am-pun Ma-mak, am-bo har-goi ba-na ni-aik Ma-mak. Cu-ma am-bo ra-so da-na ke-lu-ar-ga a-lun cu-kuik un-tuak a-ca-ra ga-dang. E-lok-nyo ki-to run-di-ang ba-liak, su-pa-yo a-ca-ra ko te-tap ran-cak jo sa-su-ai ka-mam-pu-an ke-lu-ar-ga.",
+        arti_indonesia: "Mohon Mamak, saya sangat menghargai niat Mamak. Namun, menurut saya dana keluarga belum cukup untuk acara besar. Sebaiknya kita membicarakannya lagi agar acaranya tetap baik dan sesuai kemampuan keluarga."
+      }
+    ];
+    result.kosakata_kunci = [
+      { kata: "ambo", arti: "saya", catatan: "Kata ganti yang santun kepada Mamak." },
+      { kata: "alun cukuik", arti: "belum cukup", catatan: "Menyampaikan keterbatasan tanpa menyalahkan." },
+      { kata: "buliah kito rundiang", arti: "bolehkah kita berunding", catatan: "Mengajak mencari keputusan bersama." },
+      { kata: "kamampuan", arti: "kemampuan", catatan: "Menjelaskan batas dana keluarga dengan halus." }
+    ];
+    result.do_dont = {
+      lakukan: ["Hargai niat Mamak sebelum menyampaikan batas dana.", "Ajak berunding dan usulkan acara sesuai kemampuan."],
+      hindari: ["Langsung menolak atau menyalahkan Mamak.", "Menjanjikan biaya yang belum tersedia."]
+    };
+  }
+  return result;
+}
+
+function tanggapiKataKasar(body: Req): TanyoOut {
+  const target = normalizeKatoName(guessKato(body.lawanBicara));
+  const reply = deescalationReply(target, body.lawanBicara);
+  const petatah = getPetatahById("p1");
+  return {
+    target_kato: target,
+    alasan_kato: "Situasi memuat kata yang berpotensi menghina. Saran ini menetapkan batas dengan tenang dan tidak membalas makian.",
+    opsi_kalimat: [
+      { tipe: "Ringkas (Chat WA)", teks_minang: reply.ringkas, arti_indonesia: reply.artiRingkas },
+      { tipe: "Halus (Lisan)", teks_minang: reply.halus, arti_indonesia: reply.artiHalus }
+    ],
+    kosakata_kunci: [
+      { kata: "indak sanang", arti: "tidak senang", catatan: "Menyampaikan batas tanpa menyerang balik." },
+      { kata: "elok-elok", arti: "dengan baik-baik", catatan: "Mengajak menurunkan ketegangan." },
+      { kata: "rundiang", arti: "membicarakan", catatan: "Mengajak mencari jalan keluar bersama." }
+    ],
+    do_dont: {
+      lakukan: ["Sebutkan bahwa kata-kata itu membuat tidak nyaman.", "Ajak bicara lagi saat suasana lebih tenang."],
+      hindari: ["Membalas dengan makian.", "Meneruskan percakapan bila terasa tidak aman."]
+    },
+    petatah_petitih: { teks: petatah.teks, makna: petatah.makna },
+    rujukan: [...SUMBER_RUJUKAN, ...SUMBER_BAHASA_KASAR],
+    sumber: "Saran de-eskalasi + kurasi tutur lokal"
   };
 }
 
@@ -148,7 +202,7 @@ function sapaanDari(target: KatoType, lawan: string) {
 
 function diriDari(target: KatoType) {
   if (target === "Kato Mandata") return "awak";
-  if (target === "Kato Malereng") return "wak ambo";
+  if (target === "Kato Malereng") return "ambo";
   return "ambo";
 }
 
@@ -212,11 +266,11 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
           hindari: ["memaksa", "menghina", "oi/woi berlebihan"]
         },
         "Kato Malereng": {
-          ringkas: `Amak, buliah wak ambo mambali ${d} tu? Baa hargonyo?`,
-          halus: `Amak, wak ambo nio mambali ${d} tu. Buliah kito rundiang dulu tantang hargonyo?`,
+          ringkas: `Amak, buliah ambo mambali ${d} tu? Baa hargonyo?`,
+          halus: `Amak, ambo nio mambali ${d} tu. Buliah kito rundiang dulu tantang hargonyo?`,
           artiRingkas: `Pak, boleh saya membeli ${d} itu? Berapa harganya?`,
           artiHalus: `Pak, saya ingin membeli ${d} itu. Boleh kita bicarakan dulu harganya?`,
-          lakukan: ["Pakai 'wak ambo' dan 'buliah kito'.", "Jangan langsung menawar keras."],
+          lakukan: ["Pakai 'ambo' dan 'buliah kito'.", "Jangan langsung menawar keras."],
           hindari: ["menolak terang-terangan", "blak-blakan", "bahasa kasar"]
         }
       });
@@ -253,8 +307,8 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
           hindari: ["memaksa", "menghina", "terlalu kasar"]
         },
         "Kato Malereng": {
-          ringkas: `Amak, buliah wak ambo ${d}?`,
-          halus: `Amak, wak ambo nio ${d}. Buliah wak ambo maharok restu Amak?`,
+          ringkas: `Amak, buliah ambo ${d}?`,
+          halus: `Amak, ambo nio ${d}. Buliah ambo maharok restu Amak?`,
           artiRingkas: `Pak, boleh saya ${d}?`,
           artiHalus: `Pak, saya ingin ${d}. Boleh saya memohon restu Bapak?`,
           lakukan: ["Pakai 'buliah' dan 'maharok restu'.", "Jaga perasaan lawan bicara."],
@@ -294,11 +348,11 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
           hindari: ["menghina", "memaksa", "oi/woi berlebihan"]
         },
         "Kato Malereng": {
-          ringkas: `Amak, buliah wak ambo batanyo kabar ${y}?`,
-          halus: `Amak, wak ambo nio batanyo kabar ${y}. Mudah-mudahan ${y} sehat jo sanang hati.`,
+          ringkas: `Amak, buliah ambo batanyo kabar ${y}?`,
+          halus: `Amak, ambo nio batanyo kabar ${y}. Mudah-mudahan ${y} sehat jo sanang hati.`,
           artiRingkas: `Pak, boleh saya menanyakan kabar ${y}?`,
           artiHalus: `Pak, saya ingin menanyakan kabar ${y}. Semoga ${y} sehat dan senang hatinya.`,
-          lakukan: ["Pakai 'wak ambo' dan 'buliah'.", "Jaga kesan hormat."],
+          lakukan: ["Pakai 'ambo' dan 'buliah'.", "Jaga kesan hormat."],
           hindari: ["terlalu akrab", "blak-blakan", "menegur di depan umum"]
         }
       });
@@ -333,8 +387,8 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
         hindari: ["memaksa", "menghina", "terlalu kasar"]
       },
       "Kato Malereng": {
-        ringkas: `Amak, buliah wak ambo minta patolong?`,
-        halus: `Amak, wak ambo nio minta patolong saketek. Buliah kito rundiang dulu caronyo?`,
+        ringkas: `Amak, buliah ambo minta patolong?`,
+        halus: `Amak, ambo nio minta patolong saketek. Buliah kito rundiang dulu caronyo?`,
         artiRingkas: `Pak, boleh saya minta bantuan?`,
         artiHalus: `Pak, saya ingin minta bantuan sedikit. Boleh kita bicarakan dulu caranya?`,
         lakukan: ["Pakai 'patolong' dan 'rundiang'.", "Hindari memerintah langsung."],
@@ -372,10 +426,10 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
       },
       "Kato Malereng": {
         ringkas: `Amak, tarimo kasih banyak ateh perhatian Amak.`,
-        halus: `Amak, wak ambo tarimo kasih ateh patolong Amak. Wak ambo hargoi bana.`,
+        halus: `Amak, ambo tarimo kasih ateh patolong Amak. Ambo hargoi bana.`,
         artiRingkas: `Pak, terima kasih banyak atas perhatian Bapak.`,
         artiHalus: `Pak, saya terima kasih atas bantuan Bapak. Saya sangat menghargainya.`,
-        lakukan: ["Pakai 'wak ambo' dan tarimo kasih.", "Jaga kesan hormat."],
+        lakukan: ["Pakai 'ambo' dan tarimo kasih.", "Jaga kesan hormat."],
         hindari: ["terlalu akrab", "blak-blakan", "menyudutkan"]
       }
     })
@@ -409,11 +463,11 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
         hindari: ["menghina", "memaksa", "sombong"]
       },
       "Kato Malereng": {
-        ringkas: `Amak, wak ambo mintak maaf ateh tadi.`,
-        halus: `Amak, wak ambo mintak maaf nan sabana-bana. Cuma wak ambo indak nio manyangko, eloknyo kito rundiang dulu.`,
+        ringkas: `Amak, ambo mintak maaf ateh tadi.`,
+        halus: `Amak, ambo mintak maaf nan sabana-bana. Cuma ambo indak nio manyangko, eloknyo kito rundiang dulu.`,
         artiRingkas: `Pak, saya minta maaf atas tadi.`,
         artiHalus: `Pak, saya minta maaf sungguh-sungguh. Saya tidak bermaksud menyinggung, sebaiknya kita bicarakan dulu.`,
-        lakukan: ["Pakai 'wak ambo' dan 'rundiang'.", "Jaga malu lawan bicara."],
+        lakukan: ["Pakai 'ambo' dan 'rundiang'.", "Jaga malu lawan bicara."],
         hindari: ["menegur langsung", "blak-blakan", "menyudutkan"]
       }
     })
@@ -449,11 +503,11 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
           hindari: ["memaksa", "menghina", "terlalu kasar"]
         },
         "Kato Malereng": {
-          ringkas: `Amak, wak ambo indak nio ${d}.`,
-          halus: `Amak, wak ambo indak nio ${d}. Buliah kito rundiang dulu jo caro nan elok?`,
+          ringkas: `Amak, ambo indak nio ${d}.`,
+          halus: `Amak, ambo indak nio ${d}. Buliah kito rundiang dulu jo caro nan elok?`,
           artiRingkas: `Pak, saya tidak mau ${d}.`,
           artiHalus: `Pak, saya tidak mau ${d}. Boleh kita bicarakan dulu dengan cara yang baik?`,
-          lakukan: ["Pakai 'wak ambo' dan 'rundiang'.", "Jaga perasaan lawan bicara."],
+          lakukan: ["Pakai 'ambo' dan 'rundiang'.", "Jaga perasaan lawan bicara."],
           hindari: ["terang-terangan", "blak-blakan", "menyudutkan"]
         }
       });
@@ -488,8 +542,8 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
         hindari: ["memaksa", "menghina", "terlalu kasar"]
       },
       "Kato Malereng": {
-        ringkas: `Amak, wak ambo hargoi niaik elok tu. Cuma kali ko wak ambo alun bisa.`,
-        halus: `Amak, wak ambo hargoi bana niaik Amak. Indak wak ambo manolak, cuma eloknyo kito pikiaan basamo dulu.`,
+        ringkas: `Amak, ambo hargoi niaik elok tu. Cuma kali ko ambo alun bisa.`,
+        halus: `Amak, ambo hargoi bana niaik Amak. Indak ambo manolak, cuma eloknyo kito pikiaan basamo dulu.`,
         artiRingkas: `Pak, saya menghargai niat baik itu. Cuma kali ini saya belum bisa.`,
         artiHalus: `Pak, saya sangat menghargai niat Bapak. Saya tidak menolak, sebaiknya kita pertimbangkan bersama dulu.`,
         lakukan: ["Hindari penolakan langsung.", "Pakai 'eloknyo kito pikiaan basamo'."],
@@ -526,11 +580,11 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
         hindari: ["menghina", "memaksa", "sombong"]
       },
       "Kato Malereng": {
-        ringkas: `Amak, buliah wak ambo minta padanan kato Minang nan elok?`,
-        halus: `Amak, wak ambo nio baraja mangecek nan sopan. Buliah kito rundiang caro manyampaiannyo?`,
+        ringkas: `Amak, buliah ambo minta padanan kato Minang nan elok?`,
+        halus: `Amak, ambo nio baraja mangecek nan sopan. Buliah kito rundiang caro manyampaiannyo?`,
         artiRingkas: `Pak, boleh saya minta padanan kata Minang yang baik?`,
         artiHalus: `Pak, saya ingin belajar berbicara yang sopan. Boleh kita bicarakan cara menyampaikannya?`,
-        lakukan: ["Pakai 'wak ambo' dan 'rundiang'.", "Jaga kesan musyawarah."],
+        lakukan: ["Pakai 'ambo' dan 'rundiang'.", "Jaga kesan musyawarah."],
         hindari: ["terlalu blak-blakan", "menyudutkan", "menegur langsung"]
       }
     })
@@ -642,11 +696,11 @@ function fallback(body: Req): TanyoOut {
       hindari: ["menghina", "memaksa", "terlalu kasar"]
     },
     "Kato Malereng": {
-      ringkas: `Amak, buliah wak ambo manyampaikan ${topik}?`,
-      halus: `Amak, wak ambo nio manyampaikan ${topik}. Eloknyo kito rundiang dulu basamo.`,
+      ringkas: `Amak, buliah ambo manyampaikan ${topik}?`,
+      halus: `Amak, ambo nio manyampaikan ${topik}. Eloknyo kito rundiang dulu basamo.`,
       artiRingkas: `Pak, boleh saya menyampaikan ${topik}?`,
       artiHalus: `Pak, saya ingin menyampaikan ${topik}. Sebaiknya kita bicarakan dulu bersama.`,
-      lakukan: ["Pakai 'wak ambo' dan 'rundiang'.", "Jaga malu lawan bicara."],
+      lakukan: ["Pakai 'ambo' dan 'rundiang'.", "Jaga malu lawan bicara."],
       hindari: ["terlalu blak-blakan", "menyudutkan", "menegur langsung"]
     }
   });
@@ -661,24 +715,24 @@ export async function POST(req: NextRequest) {
 
     const bodyEfektif = { ...body, lawanBicara: lawanEfektif(body) };
 
+    if (detectAbusiveLanguage(bodyEfektif.situasi).length) {
+      return NextResponse.json(tanggapiKataKasar(bodyEfektif));
+    }
+
     if (inginBeliDariNenek(bodyEfektif)) {
       return NextResponse.json(beliDariNenekHasil(bodyEfektif));
     }
 
     const terkurasi = intentKurasi(bodyEfektif);
-    if (terkurasi) {
+    if (terkurasi && !bodyEfektif.konteksTambahan?.trim()) {
       return NextResponse.json(terkurasi);
-    }
-
-    if (guessKato(bodyEfektif.lawanBicara) === "Kato Mandaki" && isMamakLawan(bodyEfektif.lawanBicara)) {
-      return NextResponse.json(mamakHasil(bodyEfektif, getMamakTemplate(bodyEfektif.situasi)));
     }
 
     const system = `Kamu adalah "KatoLoka", asisten etika tutur Minangkabau (Mamak Digital).
 Tugas: hasilkan kalimat Minang yang sopan sesuai Kato Nan Ampek untuk situasi nyata pengguna (fokus: anak muda & perantau; wisatawan sebagai bonus).
 
 ATURAN WAJIB:
-1. Gunakan HANYA pengetahuan dari KONTEKS KURASI (disusun dari rujukan Kamus Minangkabau-Indonesia Balai Bahasa Sumbar, KBBI, Kato Nan Ampek/petatah-petitih LKAAM-BAM, dan rujukan logat/gaya bahasa Minang "${SUMBER_LOGAT.judul}" — ${SUMBER_LOGAT.url}). DILARANG mengarang petatah-petitih baru.
+1. Gunakan HANYA pengetahuan dari KONTEKS KURASI (disusun dari rujukan Kamus Minangkabau-Indonesia Balai Bahasa Sumbar, KBBI, Kato Nan Ampek/petatah-petitih LKAAM-BAM, dan rujukan logat/gaya bahasa Minang "${SUMBER_LOGAT.judul}" ? ${SUMBER_LOGAT.url}). DILARANG mengarang petatah-petitih baru.
 2. Bahasa Minang harus natural (bukan terjemahan kaku). Pakai partikel wajar: yo, lah, kok, se, ndak/indak, alah, ka, di, untuak.
 3. Pilih target_kato sesuai lawan bicara: orang tua/mamak/tetua/guru -> Kato Mandaki; adik/anak -> Kato Manurun; kawan sebaya -> Kato Mandata; mertua/besan/sumando/penghulu -> Kato Malereng.
 4. Beri 2 opsi: "Ringkas (Chat WA)" (singkat, tetap sopan) dan "Halus (Lisan)" (lebih lengkap, sangat hormat).
@@ -690,6 +744,8 @@ ATURAN WAJIB:
 
 KONTEKS KURASI:
 ${RAG_CONTEXT}
+
+Jika situasi memuat istilah Minang atau fakta budaya yang belum dikenal di kurasi, cari rujukan web sebelum menafsirkan; utamakan kamus, repositori pemerintah, perguruan tinggi, atau sumber budaya yang jelas. Tandai arti yang belum terverifikasi. Jangan mengarang pituah; teks pituah wajib persis dari daftar kurasi.
 
 FORMAT JSON:
 {
@@ -704,35 +760,41 @@ FORMAT JSON:
   "petatah_petitih": {"teks":"(persis dari kurasi)","makna":"..."}
 }`;
 
-    const prompt = `Situasi: ${bodyEfektif.situasi}\nLawan bicara: ${bodyEfektif.lawanBicara}\nSaluran: ${bodyEfektif.saluran}\nMode pengguna: ${level}\n\nBuat respons JSON.`;
-    const out = (await callGeminiJSON(system, prompt)) as TanyoOut | null;
+    const prompt = `Situasi: ${bodyEfektif.situasi}\nLawan bicara: ${bodyEfektif.lawanBicara}\nSaluran: ${bodyEfektif.saluran}\nKonteks tambahan dari pengguna: ${bodyEfektif.konteksTambahan?.trim().slice(0, 500) || "tidak ada"}\nMode pengguna: ${level}\n\nGunakan konteks tambahan hanya untuk menyesuaikan isi dan nada kalimat. Jangan menambahkan fakta yang tidak diberikan. Buat respons JSON.`;
+    const grounded = await callGeminiJSONWithSearch(system, prompt);
+    const out = grounded?.value as TanyoOut | null | undefined;
 
     if (out && Array.isArray(out.opsi_kalimat) && out.opsi_kalimat.length >= 2) {
-      out.target_kato = normalizeKatoName(out.target_kato || guessKato(bodyEfektif.lawanBicara));
+      out.target_kato = normalizeKatoName(guessKato(bodyEfektif.lawanBicara));
+      const rule = KATO_NAN_AMPEK.find((k) => k.name === out.target_kato) || KATO_NAN_AMPEK[0];
+      out.alasan_kato = `Lawan bicara "${bodyEfektif.lawanBicara}" dipetakan ke ${out.target_kato}: ${rule.ciri}`;
       out.opsi_kalimat = out.opsi_kalimat.slice(0, 2).map((o) => ({
         tipe: o.tipe,
         teks_minang: o.teks_minang,
         fonetik_baca: o.fonetik_baca || fonetikSimple(o.teks_minang || ""),
         arti_indonesia: o.arti_indonesia
       }));
-      out.petatah_petitih = {
-        teks: validPetatah(out.petatah_petitih?.teks || "", `${bodyEfektif.situasi} ${bodyEfektif.lawanBicara} ${out.target_kato}`),
-        makna: out.petatah_petitih?.makna || pickPetatah(bodyEfektif.situasi).makna
-      };
+      const petatahText = validPetatah(out.petatah_petitih?.teks || "", `${bodyEfektif.situasi} ${bodyEfektif.lawanBicara} ${out.target_kato}`);
+      const petatah = PETATAH_PETITIH.find((item) => normalize(item.teks) === normalize(petatahText)) || pickPetatah(bodyEfektif.situasi);
+      out.petatah_petitih = { teks: petatah.teks, makna: petatah.makna };
       const fromText = findKosakata(out.opsi_kalimat.map((o) => o.teks_minang).join(" "));
-      const kosa = (out.kosakata_kunci || []).slice(0, 5);
-      out.kosakata_kunci = (kosa.length >= 3 ? kosa : fromText.map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan }))).slice(0, 5);
-      const rule = KATO_NAN_AMPEK.find((k) => k.name === out.target_kato) || KATO_NAN_AMPEK[0];
+      out.kosakata_kunci = fromText.slice(0, 5).map((k) => ({ kata: k.kata, arti: k.arti, catatan: k.catatan }));
       out.do_dont = {
         lakukan: (out.do_dont?.lakukan?.length ? out.do_dont.lakukan : rule.contoh.slice(0, 2)).slice(0, 2),
         hindari: (out.do_dont?.hindari?.length ? out.do_dont.hindari : rule.hindari.slice(0, 3)).slice(0, 3)
       };
-      out.rujukan = SUMBER_RUJUKAN;
-      out.sumber = "Gemini Flash + Mini-RAG (kurasi Kamus Balai Bahasa/LKAAM)";
+      out.rujukan = [...(grounded?.sources || []), ...SUMBER_RUJUKAN];
+      out.sumber = grounded?.sources.length ? "AI + Mini-RAG; konteks diperiksa lewat pencarian web" : "AI + Mini-RAG; tidak ada sumber web tambahan yang dikutip";
       return NextResponse.json(out);
     }
 
-    return NextResponse.json(fallback(bodyEfektif));
+    const local = isMamakLawan(bodyEfektif.lawanBicara)
+      ? mamakHasil(bodyEfektif, getMamakTemplate(bodyEfektif.situasi))
+      : fallback(bodyEfektif);
+    if (grounded.error === "quota") local.sumber = "Fallback lokal: kuota Gemini habis";
+    else if (grounded.error === "missing_key") local.sumber = "Fallback lokal: GEMINI_API_KEY belum diatur";
+    else if (grounded.error) local.sumber = "Fallback lokal: pencarian AI tidak tersedia";
+    return NextResponse.json(local);
   } catch {
     return NextResponse.json({ error: "Gagal membuat saran" }, { status: 500 });
   }

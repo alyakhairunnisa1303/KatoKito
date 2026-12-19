@@ -54,12 +54,12 @@ export const KATO_NAN_AMPEK: KatoRule[] = [
     name: "Kato Malereng",
     label: "Kato Malereng",
     kepada: "Kepada yang disegani karena hubungan adat/keluarga: sumando-mintuo, besan, ipar, penghulu, tamu terhormat.",
-    ciri: "Berkias, halus, menjaga malu. Hindari menolak/menegur langsung; pakai 'wak ambo' dan ajakan rundiang.",
-    logat: "wak ambo, Amak/Apak, mohon, badao, rundiang, indak/ndak, eloknyo, buliah kito, barangkali",
+    ciri: "Berkias, halus, menjaga malu. Hindari menolak/menegur langsung; gunakan satu kata ganti diri ('ambo') dan ajakan rundiang.",
+    logat: "ambo, Amak/Apak, mohon, badoa, rundiang, indak/ndak, eloknyo, buliah kito, barangkali",
     contoh: [
       "Mohon Amak, buliah kito rundiang dulu jo sanak-sanak?",
-      "Iyo Amak, rancak bana. Wak ambo cuma badao, eloknyo langkah kito ukua dulu.",
-      "Indak wak ambo manolak, cuma eloknyo kito pikiaan basamo."
+      "Iyo Amak, rancak bana. Ambo cuma badoa, eloknyo langkah kito ukua dulu.",
+      "Ambo indak manolak, cuma eloknyo kito pikiaan basamo."
     ],
     hindari: ["menolak terang-terangan", "menegur di depan umum", "bahasa kasar", "terlalu blak-blakan/menyudutkan"]
   }
@@ -72,6 +72,9 @@ export interface PetatahPetitih {
   makna: string;
   konteks: string[];
   rujukan: string;
+  sumberUrl?: string;
+  penjelasan?: string;
+  variasi?: string[];
 }
 
 export interface Kosakata {
@@ -110,13 +113,13 @@ export const PETATAH_PETITIH: PetatahPetitih[] = [
   { id: "p7", teks: "Raso dibao naiak, pareso dibao turun.", arti: "Rasa dibawa naik, perasaan/periksa dibawa turun.", makna: "Gunakan empati: sesuaikan rasa dan pertimbangan dengan posisi lawan bicara.", konteks: ["mandaki", "manurun", "malereng", "sopan", "nasihat"], rujukan: "Petatah-petitih Kato Nan Ampek" },
   { id: "p8", teks: "Kato mandaki, kato manurun, kato mandata, kato malereng.", arti: "Kata mendaki, kata menurun, kata mendatar, kata melereng.", makna: "Ada empat cara bertutur dalam adat Minang sesuai kepada siapa kita berbicara.", konteks: ["umum", "aturan", "mandaki", "manurun", "mandata", "malereng"], rujukan: "Kato Nan Ampek (LKAAM/BAM)" },
   { id: "p9", teks: "Saciok bak ayam, sadanciang bak basi.", arti: "Seciok bak ayam, sedanciang bak besi.", makna: "Kesepakatan dan kebersamaan harus dijaga; seia sekata dalam bertindak.", konteks: ["mandata", "musyawarah", "keluarga"], rujukan: "Petatah-petitih umum Minangkabau" },
-  { id: "p10", teks: "Alun takilek alah takalam.", arti: "Belum berkedip sudah tenggelam.", makna: "Menasihati dengan sangat halus agar yang dinasihati tidak tersinggung.", konteks: ["malereng", "nasihat", "halus", "sopan"], rujukan: "Petatah-petitih umum Minangkabau" },
+  { id: "p10", teks: "Alun takilek alah takalam.", arti: "Belum terkilat, sudah terkalam (tertulis/terpahami).", makna: "Peka membaca maksud atau keinginan sebelum semuanya diucapkan.", konteks: ["malereng", "nasihat", "halus", "sopan"], rujukan: "Prosiding Seminar Nasional Kebahasaan dan Kesastraan, Balai Bahasa Padang" },
   { id: "p11", teks: "Bulek aia dek pambuluah, bulek kato dek mufakat.", arti: "Bulat air karena pembuluh, bulat kata karena mufakat.", makna: "Keputusan yang baik lahir dari musyawarah/mufakat.", konteks: ["mandata", "musyawarah", "keluarga", "adat", "malereng"], rujukan: "Petatah-petitih umum Minangkabau" },
   { id: "p12", teks: "Nan elok dek awak, katuju dek urang.", arti: "Yang baik bagi kita, disukai pula oleh orang.", makna: "Pilihlah perkataan dan sikap yang baik agar diterima orang lain.", konteks: ["sopan", "mandata", "umum"], rujukan: "Petatah-petitih umum Minangkabau" },
   { id: "p13", teks: "Syarak mangato adat mamakai.", arti: "Syarak mengatakan, adat memakai/melaksanakan.", makna: "Adat Minangkabau berjalan selaras dengan ajaran agama (syarak).", konteks: ["adat", "nasihat", "umum"], rujukan: "Falsafah ABS-SBK (LKAAM)" },
   { id: "p14", teks: "Indak lapuak dek hujan, indak lakang dek paneh.", arti: "Tidak lapuk oleh hujan, tidak lekang oleh panas.", makna: "Nilai adat dan kebenaran yang baik tidak berubah oleh keadaan.", konteks: ["adat", "nasihat", "umum"], rujukan: "Petatah-petitih umum Minangkabau" },
   { id: "p15", teks: "Nasi alah manjadi bubua.", arti: "Nasi sudah menjadi bubur.", makna: "Sesuatu sudah terjadi/terlanjur; fokus pada perbaikan dengan bijak.", konteks: ["nasihat", "manurun", "mandata", "umum"], rujukan: "Ungkapan/pepatah umum" },
-  { id: "p16", teks: "Bak manatiang minyak panuah.", arti: "Seperti menatang minyak penuh.", makna: "Menjaga sikap, amanah, dan tutur kata dengan sangat hati-hati.", konteks: ["mandaki", "malereng", "sopan", "nasihat"], rujukan: "Petatah-petitih umum Minangkabau" },
+  { id: "p16", teks: "Bak manatiang minyak panuah.", variasi: ["bak manatiang minyak panuah", "seperti menating minyak penuh", "bagai menating minyak penuh"], arti: "Seperti membawa atau menatang wadah berisi minyak sampai penuh; sedikit goyah, minyak dapat tumpah.", makna: "Menangani seseorang, pekerjaan, atau keadaan penting dengan hati-hati dan cermat agar tidak menimbulkan masalah.", konteks: ["mandaki", "malereng", "sopan", "nasihat"], rujukan: "Jurnal Filsafat UGM, Vol. 27 No. 1 (2017), hlm. 10" },
   { id: "p17", teks: "Maangkek batang tarandam.", arti: "Mengangkat batang terendam.", makna: "Berusaha memulihkan harkat, nama baik, atau persoalan keluarga dengan bijak.", konteks: ["keluarga", "mamak", "nasihat", "adat"], rujukan: "Adat Minangkabau (LKAAM/BAM)" },
   { id: "p18", teks: "Malu surang malu basamo.", arti: "Malu sendiri malu bersama.", makna: "Menjaga perilaku karena kehormatan atau aib menyangkut keluarga/kaum bersama.", konteks: ["keluarga", "nasihat", "manurun", "mandaki", "adat"], rujukan: "Adat Minangkabau (LKAAM/BAM)" },
   { id: "p19", teks: "Duduak samo randah, tagak samo tinggi.", arti: "Duduk sama rendah, berdiri sama tinggi.", makna: "Setara dalam martabat; saling menghargai tanpa merendahkan.", konteks: ["mandata", "musyawarah", "umum", "sopan"], rujukan: "Petatah-petitih umum Minangkabau" },
@@ -124,7 +127,7 @@ export const PETATAH_PETITIH: PetatahPetitih[] = [
   { id: "p21", teks: "Anak nalayan mambaok cangkua, mananam ubi ditanah darek. Baban sakoyan dapek dipikua, budi saketek taraso barek.", arti: "Beban yang berat dapat dipikul, tetapi budi sedikit terasa berat.", makna: "Beban yang berat dapat dipikul, tetapi budi sedikit terasa berat.", konteks: ["budi", "nasihat", "mandaki", "umum"], rujukan: "Alm. Idrus Hakimy Dt Rajo Panghulu" },
   { id: "p22", teks: "Anak ikan dimakan ikan, gadang ditabek anak tenggiri. Ameh bukan perakpun bukan, budi saketek rang haragoi.", arti: "Hubungan yang erat sesama manusia bukan karena emas dan perak, tetapi lebih diikat budi yang baik.", makna: "Hubungan yang erat sesama manusia bukan karena emas dan perak, tetapi lebih diikat budi yang baik.", konteks: ["budi", "nasihat", "keluarga", "umum"], rujukan: "Alm. Idrus Hakimy Dt Rajo Panghulu" },
   { id: "p23", teks: "Anjalai tumbuah dimunggu, sugi sugi dirumpun padi. Supayo pandai rajin baguru, supayo tinggi naikan budi.", arti: "Pengetahuan hanya didapat dengan berguru, kemulian hanya didapat dengan budi yang tinggi.", makna: "Pengetahuan hanya didapat dengan berguru, kemulian hanya didapat dengan budi yang tinggi.", konteks: ["budi", "belajar", "nasihat", "manurun"], rujukan: "Alm. Idrus Hakimy Dt Rajo Panghulu" },
-  { id: "p24", teks: "Alu tataruang patah tigo, samuik tapijak indak mati.", arti: "Sifat seseorang yang tegas bertindak atas kebenaran dengan penuh bijaksana.", makna: "Sifat seseorang yang tegas bertindak atas kebenaran dengan penuh bijaksana.", konteks: ["sikap", "nasihat", "umum"], rujukan: "Alm. Idrus Hakimy Dt Rajo Panghulu" },
+  { id: "p24", teks: "Alu tataruang patah tigo, samuik tapijak indak mati.", arti: "Alu tersandung lalu patah tiga; semut terinjak tetapi tidak mati.", makna: "Bersikap lembut dan adil terhadap yang lemah, tetapi tetap tegas saat menghadapi persoalan besar atau menegakkan kebenaran.", konteks: ["sikap", "nasihat", "umum"], rujukan: "Kedudukan dan Peran Bundo Kanduang dalam Sistem Kekerabatan Matrilineal di Minangkabau, hlm. 75", variasi: ["alu tataruang patah tigo"] },
   { id: "p25", teks: "Tarandam randam indak basah, tarapuang apuang indak hanyuik.", arti: "Suatu persoalan yang tidak didudukan dan pelaksanaannya dilalaikan.", makna: "Suatu persoalan yang tidak didudukan dan pelaksanaannya dilalaikan.", konteks: ["nasihat", "sikap", "umum"], rujukan: "Alm. Idrus Hakimy Dt Rajo Panghulu" },
   { id: "p26", teks: "Anyuik labu dek manyauak, hilang kabau dek kubalo.", arti: "Karena mengutamakan urusan yang kurang penting hingga yang lebih penting tertinggal karenanya.", makna: "Karena mengutamakan urusan yang kurang penting hingga yang lebih penting tertinggal karenanya.", konteks: ["nasihat", "sikap", "umum"], rujukan: "Alm. Idrus Hakimy Dt Rajo Panghulu" },
   { id: "p27", teks: "Anguak anggak geleng amuah, unjuak nan tidak babarikan.", arti: "Sifat seseorang yang tidak suka berterus terang dan tidak suka ketegasan dalam sesuatu.", makna: "Sifat seseorang yang tidak suka berterus terang dan tidak suka ketegasan dalam sesuatu.", konteks: ["sikap", "nasihat", "umum"], rujukan: "Alm. Idrus Hakimy Dt Rajo Panghulu" },
@@ -222,6 +225,47 @@ export const PETATAH_PETITIH: PetatahPetitih[] = [
   { id: "p119", teks: "Basilek dipangka padang, bagaluik diujuang karieh, kato salalu baumpamo, rundiang salalu bamisalan.", arti: "Pepatah, petitih, mamang, bidal, pantun dan gurindam Adat Minang Kabau, selalu mempunyai arti yang tersurat dan tersirat (berkias).", makna: "Pepatah, petitih, mamang, bidal, pantun dan gurindam Adat Minang Kabau, selalu mempunyai arti yang tersurat dan tersirat (berkias).", konteks: ["adat", "nasihat", "umum"], rujukan: "Alm. Idrus Hakimy Dt Rajo Panghulu" }
 ];
 
+// Penjelasan ramah pemula dan tautan ke sumber yang memuat atau membahas ungkapan.
+// Untuk ungkapan tanpa sumber halaman yang dapat diperiksa, rujukannya tetap pada katalog buku kumpulan.
+export const PETATAH_PEMULA: Record<string, { rujukan: string; url: string; rujukan_tambahan?: { rujukan: string; url: string }[]; penjelasan: string; makna_kiasan?: string[]; nuansa_positif?: string; nuansa_perlu_diperhatikan?: string; contoh_penggunaan?: string[] }> = {
+  p1: { rujukan: "Pola Pengasuhan Anak Tradisional Daerah Sumatera Barat, hlm. 28", url: "https://repositori.kemendikdasmen.go.id/28003/2/POLA%20PENGASUHAN%20ANAK%20TRADISIONAL%20DAERAH%20SUMATERA%20BARAT.pdf#page=40", penjelasan: "Jaga tindakan, pandangan, dan ucapan. Pikirkan dampak kata-kata sebelum mengucapkannya, serta sesuaikan sopan santun dengan orang yang diajak bicara." },
+  p2: { rujukan: "Arti Simbolik Ragam Hias pada Peralatan Upacara Perkawinan, hlm. 24", url: "https://repositori.kemendikdasmen.go.id/27912/2/ARTI%20SIMBOLIK%20RAGAM%20HIAS%20PADA%20PERALATAN%20UPACARA%20PERKAWINAN.pdf#page=41", penjelasan: "Saat tinggal, berkunjung, atau merantau ke suatu tempat, pelajari dan hormati aturan serta kebiasaan setempat. Ini tidak berarti harus mengikuti hal yang membahayakan atau melanggar hukum." },
+  p3: { rujukan: "Monografi Daerah Sumatera Barat, hlm. 101", url: "https://repositori.kemendikdasmen.go.id/32246/1/MONOGRAFI%20DAERAH%20SUMATERA%20BARAT.pdf#page=110", penjelasan: "Amati alam dan kejadian di sekitar, lalu ambil pelajaran dengan berpikir kritis. Pengalaman menjadi bahan belajar, bukan jawaban otomatis untuk semua masalah." },
+  p4: { rujukan: "Ranah Minang nan Elok, hlm. 47", url: "https://repositori.kemendikdasmen.go.id/10601/1/ranah%20minang%20nan%20elok.pdf#page=61", penjelasan: "Orang tua mengasuh anaknya, sementara mamak (paman dari pihak ibu) ikut membimbing dan melindungi kemenakan. Peran mamak melengkapi, bukan menggantikan, peran ayah dan ibu." },
+  p5: { rujukan: "Pegangan Penghulu di Minangkabau", url: "https://repositori.kemendikdasmen.go.id/27313/1/PEGANGAN%20PENGHULU%20DI%20MINANGKABAU.pdf#page=11", penjelasan: "Dalam urusan kaum, kemenakan meminta bimbingan mamak dan mamak menjalankan tanggung jawab adat bersama penghulu. Ini menggambarkan tata hubungan adat, bukan kewajiban mengikuti perintah yang salah atau berbahaya." },
+  p6: { rujukan: "Seribu Pepatah-Petitih Minangkabau (katalog Perpustakaan Universitas Indonesia)", url: "https://lib.ui.ac.id/file?file=pdf%2Fmetadata-20172148.pdf#page=1", penjelasan: "Ucapan dapat menjadi janji, keputusan, atau sumber konflik. Pikirkan kebenaran dan akibatnya sebelum berbicara; ungkapan ini tidak berarti setiap ucapan otomatis benar." },
+  p7: { rujukan: "Monografi Daerah Sumatera Barat, hlm. 101", url: "https://repositori.kemendikdasmen.go.id/32246/1/MONOGRAFI%20DAERAH%20SUMATERA%20BARAT.pdf#page=110", penjelasan: "Jangan hanya mengikuti emosi atau logika dingin. Periksa alasan dengan akal, lalu timbang dampaknya dengan empati dan kepatutan sebelum memutuskan." },
+  p8: { rujukan: "Sistem Sapaan Bahasa Minangkabau, hlm. 12", url: "https://repositori.kemendikdasmen.go.id/3830/1/Sistem%20sapaan%20bahasa%20minangkabau.pdf#page=21", penjelasan: "Pilih sapaan, kata ganti, dan tingkat kehalusan menurut lawan bicara: hormat kepada yang dituakan, membimbing yang muda, akrab dengan sebaya, dan berkias kepada pihak yang perlu dijaga kehormatannya. Ragam dapat berbeda menurut daerah dan hubungan." },
+  p9: { rujukan: "Seribu Pepatah-Petitih Minangkabau (katalog Perpustakaan Universitas Indonesia)", url: "https://lib.ui.ac.id/file?file=pdf%2Fmetadata-20172148.pdf#page=1", penjelasan: "Ajakan untuk kompak dan menyelaraskan tindakan. Sepakat bukan berarti semua orang harus diam; perbedaan pendapat tetap dibicarakan sebelum mengambil keputusan." },
+  p10: { rujukan: "Prosiding Seminar Nasional Kebahasaan dan Kesastraan, Balai Bahasa Padang, hlm. 278", url: "https://repositori.kemendikdasmen.go.id/3452/1/Prosiding%20Seminar%20Nasional%20Kebahasaan%20dan%20Kesastraan%20Balai%20Bahasa%20Padang.pdf#page=278", penjelasan: "Maksudnya, seseorang begitu peka sehingga sudah memahami keinginan atau maksud sebelum dijelaskan. Gunakan untuk memuji kepekaan membaca situasi, bukan sebagai perintah agar orang lain selalu menebak pikiran kita." },
+  p11: { rujukan: "Pemikiran Islam dan Politik di Minangkabau (Repositori Universitas Indonesia)", url: "https://lib.ui.ac.id/file?file=digital%2Fold26%2F20285866-S-Arie+Putra.pdf#page=61", penjelasan: "Seperti wadah yang membentuk aliran air, mufakat memberi bentuk pada keputusan bersama. Dengarkan pihak yang terdampak dan cari persetujuan; jangan gunakan pepatah ini untuk memaksa orang menerima keputusan." },
+  p12: { rujukan: "Ragam Hias Minangkabau, hlm. 24", url: "https://repositori.kemendikdasmen.go.id/28035/2/RAGAM%20HIAS%20MINANGKABAU.pdf#page=33", penjelasan: "Saat memilih tindakan, pertimbangkan apakah tindakan itu patut bagi orang yang terkena dampaknya. Ini ajakan untuk berempati, bukan tuntutan agar semua orang selalu menyukai kita." },
+  p13: { rujukan: "Sistem Pengendalian Sosial Tradisional Daerah Sumatera Barat", url: "https://repositori.kemendikdasmen.go.id/13460/1/SISTEM%20PENGENDALIAN%20SOSIAL%20TRADISIONAL%20DAERAH%20SUMATERA%20BARAT.pdf#page=50", penjelasan: "Dalam falsafah Minangkabau yang dijelaskan sumber ini, syarak berarti ajaran Islam dan adat adalah praktik hidup masyarakat yang diharapkan selaras dengannya. Ini penjelasan budaya, bukan uraian hukum agama yang lengkap." },
+  p14: { rujukan: "Seribu Pepatah-Petitih Minangkabau (katalog Perpustakaan Universitas Indonesia)", url: "https://lib.ui.ac.id/file?file=pdf%2Fmetadata-20172148.pdf#page=1", penjelasan: "Menggambarkan prinsip yang tahan menghadapi perubahan. Dalam pemakaian, nilai yang dimaksud tetap perlu dipahami bersama konteks dan perubahan zaman." },
+  p15: { rujukan: "Ungkapan umum; bandingkan dengan kumpulan pepatah Minangkabau", url: "https://lib.ui.ac.id/file?file=pdf%2Fmetadata-20172148.pdf#page=1", penjelasan: "Kalau sesuatu telanjur terjadi, kita tidak bisa menghapus masa lalu. Akui akibatnya, perbaiki yang masih bisa diperbaiki, dan ambil pelajaran." },
+  p16: {
+    rujukan: "Jurnal Filsafat UGM, Vol. 27 No. 1 (2017), hlm. 10",
+    url: "https://journal.ugm.ac.id/wisdom/article/download/17240/15644#page=10",
+    rujukan_tambahan: [{ rujukan: "Peran Urang Sumando dalam Baralek di Kalumbuk, UNP", url: "https://culture.ppj.unp.ac.id/index.php/csjar/article/download/41/32#page=3" }],
+    penjelasan: "Bayangkan membawa wadah penuh minyak: langkah yang goyah dapat membuatnya tumpah. Kiasannya mengajak kita menangani perkara penting dengan cermat dan bijaksana. Dalam konteks hubungan keluarga Minangkabau, ungkapan serupa juga dipakai untuk menggambarkan sikap menjaga perasaan urang sumando; makna khusus ini bergantung pada konteks.",
+    makna_kiasan: [
+      "Kehati-hatian: menjaga tindakan dan ucapan saat menghadapi perkara yang sensitif.",
+      "Kecermatan dan kebijaksanaan: menyelesaikan urusan penting tanpa menimbulkan kerusakan atau menyinggung pihak lain."
+    ],
+    nuansa_positif: "Bijaksana, cermat, dan pandai menjaga perasaan serta menempatkan diri.",
+    nuansa_perlu_diperhatikan: "Jika dipakai untuk menggambarkan seseorang yang terus-menerus takut salah, nuansanya dapat terasa terlalu sungkan atau tegang. Ini penerapan dalam konteks, bukan arti baku pepatahnya.",
+    contoh_penggunaan: [
+      "Mengurus acara keluarga yang melibatkan banyak pihak perlu bak manatiang minyak panuah: dibicarakan dengan cermat agar tidak ada yang tersinggung.",
+      "Saat merawat orang tua yang sedang sakit, kita perlu bak manatiang minyak panuah—lembut dan hati-hati dalam bertindak."
+    ]
+  },
+  p17: { rujukan: "Seribu Pepatah-Petitih Minangkabau (katalog Perpustakaan Universitas Indonesia)", url: "https://lib.ui.ac.id/file?file=pdf%2Fmetadata-20172148.pdf#page=1", penjelasan: "Secara kiasan, mengangkat sesuatu yang lama terendam berarti menghidupkan kembali atau memulihkan hal yang terabaikan. Makna khususnya perlu dilihat dari konteks adat atau persoalan yang sedang dibahas." },
+  p18: { rujukan: "Ranah Minang nan Elok, hlm. 28", url: "https://repositori.kemendikdasmen.go.id/28003/2/POLA%20PENGASUHAN%20ANAK%20TRADISIONAL%20DAERAH%20SUMATERA%20BARAT.pdf#page=40", penjelasan: "Perilaku seseorang dapat berdampak pada keluarga atau kelompoknya. Pahami sebagai ajakan bertanggung jawab dan saling menjaga, bukan alasan mempermalukan atau menghukum seseorang secara kolektif." },
+  p19: { rujukan: "Duduak Samo Randah, Tagak Samo Tinggi (Minangkabaunews)", url: "https://minangkabaunews.com/duduak-samo-randah-tagak-samo-tinggi/", penjelasan: "Setiap orang punya martabat yang patut dihargai. Peran dan pengalaman bisa berbeda, tetapi tidak boleh menjadi alasan merendahkan orang lain; musyawarah memberi ruang untuk menyampaikan pendapat." },
+  p20: { rujukan: "Pola Pengasuhan Anak Tradisional Daerah Sumatera Barat, hlm. 28", url: "https://repositori.kemendikdasmen.go.id/28003/2/POLA%20PENGASUHAN%20ANAK%20TRADISIONAL%20DAERAH%20SUMATERA%20BARAT.pdf#page=40", penjelasan: "Lidah di sini kiasan untuk perkataan. Hindari ucapan yang menghina atau melukai; bila perlu menegur, sampaikan dengan jelas tetapi tetap hormat." },
+  p24: { rujukan: "Kedudukan dan Peran Bundo Kanduang dalam Sistem Kekerabatan Matrilineal di Minangkabau, hlm. 75", url: "https://repositori.kemendikdasmen.go.id/13015/1/Kedudukan%20dan%20peran%20bundo%20kanduang.pdf#page=85", penjelasan: "Pituah lengkapnya memasangkan dua sifat: semut tidak mati terinjak melambangkan kelembutan dan keadilan kepada yang kecil; alu yang patah melambangkan ketegasan saat diperlukan. Maksudnya, bersikap lembut tanpa kehilangan ketegasan—bukan bertindak kasar." }
+};
+
 export const KOSAKATA: Kosakata[] = [
   // Kata ganti (diri/orang lain) - inti Kato Nan Ampek
   { kata: "ambo", arti: "saya (halus/merendah diri)", kelas: "kata ganti", catatan: "Dipakai saat Kato Mandaki/Malereng untuk merendah; aman untuk konteks hormat.", contoh: "Ampun Mamak, buliah ambo batanyo?", cocokUntuk: ["Kato Mandaki", "Kato Malereng"] },
@@ -230,7 +274,7 @@ export const KOSAKATA: Kosakata[] = [
   { kata: "kau", arti: "kamu (akrab/kasar tergantung nada)", kelas: "kata ganti", catatan: "Boleh ke sebaya akrab; JANGAN dipakai ke orang tua/mamak/mertua.", contoh: "Kau ka pai kama?", cocokUntuk: ["Kato Mandata"] },
   { kata: "ang", arti: "kamu (akrab, biasa untuk sebaya)", kelas: "kata ganti", catatan: "Sebaya/akrab; hindari ke yang dituakan.", contoh: "Ang lah makan?", cocokUntuk: ["Kato Mandata"] },
   { kata: "waang", arti: "kalian/kamu (kasar/kurang hormat bila ke dituakan)", kelas: "kata ganti", catatan: "Hindari ke orang tua/mamak/mertua; bisa terasa menantang.", contoh: "-", cocokUntuk: ["Kato Mandata"] },
-  { kata: "wak ambo", arti: "saya (sangat merendah/halus, untuk malereng)", kelas: "kata ganti", catatan: "Khas Kato Malereng saat bicara dengan mertua/besan/penghulu.", contoh: "Wak ambo cuma badao saketek.", cocokUntuk: ["Kato Malereng"] },
+  { kata: "badoa", arti: "berdoa", kelas: "kata kerja", catatan: "Gunakan bila maksudnya memanjatkan doa; jangan tertukar dengan 'badao'.", contoh: "Ambo badoa supayo langkah kito dipermudah.", cocokUntuk: ["Kato Malereng", "Kato Mandaki"] },
   { kata: "kito", arti: "kita (inklusif)", kelas: "kata ganti", catatan: "Merangkul lawan bicara; sopan dan ramah untuk ajakan.", contoh: "Eloknyo kito rundingan dulu.", cocokUntuk: "umum" },
   { kata: "awak sadonyo", arti: "kita semua", kelas: "kata ganti", catatan: "Bentuk jamak inklusif.", contoh: "Awak sadonyo bajalan basamo.", cocokUntuk: "umum" },
 
