@@ -1,0 +1,1916 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset=utf8>
+    <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <style>
+        :root {
+            color-scheme: light;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
+
+        html {
+            scroll-padding-top: env(safe-area-inset-top, 0px)
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font: 14px -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #fff;
+            color: #000
+        }
+
+        img {
+            max-width: 100%
+        }
+
+        [hidden]:not([hidden=until-found i]) {
+            display: none !important
+        }
+    </style>
+</head>
+
+<body>
+    <title>KatoKito ? Mamak Digital</title>
+    <meta name="claude:search"
+        content="KatoKito ? asisten etika tutur Minangkabau. Tanyo Momen, Latihan/Roleplay, Bedah Pituah, dan Saku Adat. Hero diorama senja berlapis dengan animasi interaktif.">
+    <meta name="claude:viewport-fit-sides" content="cover">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Instrument+Sans:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        /* Konsep: majalah perjalanan Minang. Hero diorama senja (langit merah-emas, siluet hitam), bagian isi di atas emas pucat, pita songket sebagai pemisah. */
+        :root {
+            --bg: #F7EAC0;
+            --bg2: #EDD998;
+            --ink: #16100C;
+            --mut: #5A4636;
+            --line: #BE9F52;
+            --red: #A3151C;
+            --gold: #80570A;
+            --btn: #B3171F;
+            --card: #F7EAC0;
+            --dk: #0E0807;
+            --sk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Crect width='56' height='28' fill='%23160B08'/%3E%3Cpath d='M14 3L25 14 14 25 3 14Z' fill='none' stroke='%23E3A82A' stroke-width='1.5'/%3E%3Cpath d='M14 8.5L19.5 14 14 19.5 8.5 14Z' fill='%23B3171F'/%3E%3Cpath d='M42 3L53 14 42 25 31 14Z' fill='%23E3A82A'/%3E%3Cpath d='M42 9L47 14 42 19 37 14Z' fill='%23160B08'/%3E%3Cpath d='M0 1H56M0 27H56' stroke='%23E3A82A' stroke-width='2'/%3E%3C/svg%3E");
+            --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 0 0 0 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #100A08;
+                --bg2: #1A100C;
+                --ink: #F6E3B0;
+                --mut: #C4AC85;
+                --line: #4D3524;
+                --red: #E4504A;
+                --gold: #F0B73A;
+                --card: #1A100C;
+                --dk: #080404;
+                color-scheme: dark
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #100A08;
+            --bg2: #1A100C;
+            --ink: #F6E3B0;
+            --mut: #C4AC85;
+            --line: #4D3524;
+            --red: #E4504A;
+            --gold: #F0B73A;
+            --card: #1A100C;
+            --dk: #080404;
+            color-scheme: dark
+        }
+
+        html {
+            scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px));
+            scroll-behavior: smooth
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 400 15px/1.7 "Instrument Sans", system-ui, sans-serif;
+            overflow-x: hidden
+        }
+
+        a {
+            color: inherit
+        }
+
+        button {
+            font: inherit;
+            color: inherit;
+            cursor: pointer
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 3px
+        }
+
+        .hd {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: calc(18px + env(safe-area-inset-top, 0px)) max(clamp(20px, 4vw, 56px), env(safe-area-inset-right, 0px)) 18px max(clamp(20px, 4vw, 56px), env(safe-area-inset-left, 0px));
+            color: #FFF0CC;
+            transition: background .4s, color .4s, padding .4s
+        }
+
+        .hd.sc {
+            background: color-mix(in srgb, var(--bg) 90%, transparent);
+            backdrop-filter: blur(12px);
+            color: var(--ink);
+            padding-top: calc(12px + env(safe-area-inset-top, 0px));
+            padding-bottom: 12px;
+            box-shadow: 0 1px 0 var(--line)
+        }
+
+        .lg {
+            font: 400 25px "Cormorant Garamond", serif;
+            text-decoration: none;
+            letter-spacing: .01em
+        }
+
+        .lg i {
+            font-weight: 300;
+            color: #F2B632
+        }
+
+        .hd.sc .lg i {
+            color: var(--red)
+        }
+
+        .hd nav {
+            display: flex;
+            gap: 34px
+        }
+
+        .hd nav a {
+            font-size: 12px;
+            letter-spacing: .17em;
+            text-transform: uppercase;
+            text-decoration: none;
+            padding: 10px 0;
+            position: relative
+        }
+
+        .hd nav a::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 6px;
+            height: 1px;
+            background: currentColor;
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform .4s
+        }
+
+        .hd nav a:hover::after {
+            transform: scaleX(1)
+        }
+
+        .cta {
+            font-size: 12px;
+            letter-spacing: .17em;
+            text-transform: uppercase;
+            text-decoration: none;
+            border: 1px solid currentColor;
+            padding: 12px 22px;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            transition: .3s;
+            background: none
+        }
+
+        .hd.sc .cta {
+            background: var(--btn);
+            border-color: var(--btn);
+            color: #fff
+        }
+
+        .cta:hover {
+            background: var(--btn);
+            border-color: var(--btn);
+            color: #fff
+        }
+
+        .hero {
+            position: relative;
+            height: 100svh;
+            min-height: 680px;
+            overflow: hidden;
+            color: #FFEBC2;
+            background: #1A0708;
+            perspective: 1500px
+        }
+
+        .sc3 {
+            position: absolute;
+            inset: 0;
+            transform-style: preserve-3d;
+            transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+            will-change: transform
+        }
+
+        .lay {
+            position: absolute;
+            inset: -7%;
+            width: 114%;
+            height: 114%;
+            transform: translate3d(0, calc(var(--sy, 0)*var(--k, 0)*1px), var(--z, 0px)) scale(var(--s, 1))
+        }
+
+        .lay svg {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        .vig {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            pointer-events: none;
+            background: radial-gradient(ellipse 80% 75% at 68% 62%, transparent 45%, rgba(8, 2, 3, .62) 100%), linear-gradient(180deg, rgba(8, 2, 3, .5), transparent 28%, transparent 70%, rgba(8, 2, 3, .55))
+        }
+
+        .grain {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            pointer-events: none;
+            background: var(--grain);
+            opacity: .2
+        }
+
+        .hl {
+            position: absolute;
+            z-index: 5;
+            left: max(clamp(20px, 4vw, 56px), env(safe-area-inset-left, 0px));
+            top: clamp(110px, 17vh, 170px);
+            transform: translateZ(150px);
+            pointer-events: none
+        }
+
+        .ey {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            font-size: 12px;
+            letter-spacing: .17em;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            color: #F2B632
+        }
+
+        .ey::after {
+            content: "";
+            width: 60px;
+            height: 1px;
+            background: currentColor;
+            opacity: .6
+        }
+
+        .hl h1 {
+            margin: 0;
+            font: 300 clamp(54px, 9.4vw, 152px)/.93 "Cormorant Garamond", serif;
+            letter-spacing: -.015em;
+            color: #FFEBC2;
+            text-shadow: 0 2px 36px rgba(0, 0, 0, .55)
+        }
+
+        .hl h1 span {
+            display: block;
+            overflow: hidden;
+            padding-bottom: .08em
+        }
+
+        .hl h1 span>b {
+            display: block;
+            font-weight: inherit;
+            animation: rise 1.2s cubic-bezier(.2, .8, .2, 1) both;
+            animation-delay: calc(var(--n)*.14s + .2s)
+        }
+
+        .hl h1 span:nth-child(2) {
+            margin-left: .55em
+        }
+
+        .hl h1 span:nth-child(3) {
+            margin-left: .2em;
+            font-style: italic;
+            color: #F2B632
+        }
+
+        @keyframes rise {
+            from {
+                transform: translateY(105%)
+            }
+        }
+
+        .sub {
+            position: absolute;
+            z-index: 5;
+            left: max(clamp(20px, 4vw, 56px), env(safe-area-inset-left, 0px));
+            bottom: clamp(110px, 14vh, 150px);
+            max-width: 300px;
+            font-size: 14px;
+            color: #F6E3B0;
+            text-shadow: 0 1px 14px rgba(0, 0, 0, .7)
+        }
+
+        .bar {
+            position: absolute;
+            z-index: 6;
+            right: 0;
+            bottom: 0;
+            display: grid;
+            grid-template-columns: 1.5fr 1.1fr 1fr auto;
+            width: min(860px, 100%);
+            padding-right: env(safe-area-inset-right, 0px);
+            background: color-mix(in srgb, #F7E8BC 95%, transparent);
+            color: #16100C;
+            backdrop-filter: blur(6px);
+            border-top: 3px solid #E3A82A
+        }
+
+        .bar label {
+            display: block;
+            padding: 16px 20px 14px;
+            border-right: 1px solid #CDB173;
+            font-size: 11px;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: #5A4636
+        }
+
+        .bar input,
+        .bar select {
+            display: block;
+            width: 100%;
+            border: 0;
+            background: none;
+            font: italic 400 21px "Cormorant Garamond", serif;
+            color: #16100C;
+            padding: 4px 0 0;
+            min-height: 32px
+        }
+
+        .bar input::placeholder {
+            color: #7A6650
+        }
+
+        .bar button {
+            background: var(--btn);
+            color: #fff;
+            border: 0;
+            padding: 0 34px;
+            font-size: 12px;
+            letter-spacing: .17em;
+            text-transform: uppercase;
+            min-height: 64px;
+            transition: filter .3s
+        }
+
+        .bar button:hover {
+            filter: brightness(1.2)
+        }
+
+        .band {
+            height: 28px;
+            background: var(--sk) repeat-x;
+            background-size: auto 28px
+        }
+
+        .wrap {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding-left: max(clamp(20px, 4vw, 56px), env(safe-area-inset-left, 0px));
+            padding-right: max(clamp(20px, 4vw, 56px), env(safe-area-inset-right, 0px))
+        }
+
+        .sec {
+            padding-block: clamp(80px, 12vw, 150px)
+        }
+
+        .mk {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 12px;
+            letter-spacing: .17em;
+            text-transform: uppercase;
+            margin-bottom: 34px
+        }
+
+        .mk i {
+            font: italic 400 22px "Cormorant Garamond", serif;
+            color: var(--red);
+            letter-spacing: 0;
+            text-transform: none
+        }
+
+        .mk::after {
+            content: "";
+            width: 60px;
+            height: 1px;
+            background: var(--line);
+            order: 1
+        }
+
+        .mk span {
+            order: 2
+        }
+
+        .h2 {
+            font: 300 clamp(40px, 6vw, 92px)/1.02 "Cormorant Garamond", serif;
+            margin: 0;
+            letter-spacing: -.01em;
+            text-wrap: balance
+        }
+
+        .h2 em {
+            font-style: italic;
+            color: var(--red)
+        }
+
+        .intro {
+            display: grid;
+            grid-template-columns: 7fr 5fr;
+            gap: clamp(30px, 6vw, 100px);
+            align-items: start
+        }
+
+        .intro>* {
+            min-width: 0
+        }
+
+        .dc::first-letter {
+            font: 300 5.2em/.78 "Cormorant Garamond", serif;
+            float: left;
+            color: var(--red);
+            padding: .06em .1em 0 0
+        }
+
+        .dc {
+            font-size: 17px;
+            max-width: 62ch;
+            margin: 0 0 34px
+        }
+
+        blockquote {
+            margin: 0;
+            border-left: 3px solid var(--red);
+            padding: 2px 0 2px 26px
+        }
+
+        blockquote p {
+            font: italic 300 clamp(26px, 3vw, 38px)/1.25 "Cormorant Garamond", serif;
+            margin: 0 0 12px
+        }
+
+        blockquote small {
+            font-size: 12px;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--mut)
+        }
+
+        .pn {
+            position: relative;
+            aspect-ratio: 4/5;
+            max-width: 100%;
+            background: #8E1018;
+            overflow: hidden;
+            transform: perspective(1000px) rotateY(var(--ty, 0deg)) rotateX(var(--tx, 0deg));
+            transition: transform .3s;
+            box-shadow: 0 34px 60px -28px rgba(0, 0, 0, .65), 0 0 0 1px #2A0C0C
+        }
+
+        .pn svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%
+        }
+
+        .pn::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(115deg, transparent 28%, rgba(255, 224, 150, .22) 46%, transparent 62%), repeating-linear-gradient(0deg, rgba(0, 0, 0, .2) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 3px)
+        }
+
+        .pn span {
+            position: absolute;
+            top: 50%;
+            writing-mode: vertical-rl;
+            font-size: 11px;
+            letter-spacing: .17em;
+            text-transform: uppercase;
+            color: #F4D98B;
+            transform: translateY(-50%) rotate(180deg);
+            right: 34px;
+            z-index: 2
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-bottom: 50px
+        }
+
+        .top p {
+            max-width: 36ch;
+            color: var(--mut);
+            margin: 0
+        }
+
+        .list {
+            border-top: 1px solid var(--line)
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 70px 1.3fr 1.5fr 1fr 30px;
+            gap: 24px;
+            align-items: center;
+            padding: 34px 0;
+            border-bottom: 1px solid var(--line);
+            transition: opacity .4s, padding .4s;
+            cursor: pointer;
+            text-decoration: none
+        }
+
+        .row>* {
+            min-width: 0
+        }
+
+        .list:hover .row:not(:hover) {
+            opacity: .3
+        }
+
+        .row:hover {
+            padding-left: 14px
+        }
+
+        .row i {
+            font: italic 400 22px "Cormorant Garamond", serif;
+            color: var(--red)
+        }
+
+        .row h3 {
+            margin: 0;
+            font: 300 clamp(32px, 4.4vw, 64px)/1 "Cormorant Garamond", serif
+        }
+
+        .row p {
+            margin: 0;
+            color: var(--mut);
+            font-size: 14px
+        }
+
+        .row small {
+            font-size: 11px;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--mut)
+        }
+
+        .row .ar {
+            font-size: 20px;
+            transition: transform .4s;
+            color: var(--red)
+        }
+
+        .row:hover .ar {
+            transform: translate(4px, -4px)
+        }
+
+        .row .ri {
+            display: none
+        }
+
+        .peek {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 250px;
+            height: 320px;
+            z-index: 15;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .35s;
+            will-change: transform;
+            box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6)
+        }
+
+        .peek.on {
+            opacity: 1
+        }
+
+        .peek svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity .3s
+        }
+
+        .peek svg.on {
+            opacity: 1
+        }
+
+        .dk {
+            background: radial-gradient(ellipse 70% 55% at 50% 0, #4A0C12 0, transparent 70%), var(--dk);
+            color: #F6E3B0;
+            overflow: hidden
+        }
+
+        .dk .mk {
+            color: #F6E3B0
+        }
+
+        .dk .mk::after {
+            background: #6A2A24
+        }
+
+        .dk .mk i {
+            color: #F0B73A
+        }
+
+        .dk .top p {
+            color: #CDB88F
+        }
+
+        .dk .h2 em {
+            color: #F0B73A
+        }
+
+        .deck {
+            position: relative;
+            height: clamp(420px, 52vw, 520px);
+            perspective: 1700px;
+            margin-top: 20px
+        }
+
+        .cd {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: clamp(230px, 26vw, 320px);
+            height: clamp(340px, 40vw, 460px);
+            margin-left: calc(clamp(230px, 26vw, 320px)/-2);
+            transform: translateX(calc(var(--i)*var(--sp, 150px))) rotateY(calc(var(--i)*-13deg)) translateZ(calc(var(--zz)*1px));
+            transition: transform .7s cubic-bezier(.2, .8, .2, 1);
+            transform-style: preserve-3d
+        }
+
+        .deck:hover {
+            --sp: 215px
+        }
+
+        .cd .in {
+            position: absolute;
+            inset: 0;
+            transform-style: preserve-3d;
+            transform: rotateY(calc(var(--f, 0)*180deg + var(--ty, 0deg))) rotateX(var(--tx, 0deg));
+            transition: transform .8s cubic-bezier(.2, .8, .2, 1)
+        }
+
+        .fc {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            padding: 40px 26px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: linear-gradient(160deg, #F7E7B4, #EBD38A);
+            color: #16100C;
+            border-radius: 3px;
+            box-shadow: 0 40px 60px -30px #000, inset 0 0 0 1px #C79A32;
+            cursor: pointer;
+            border: 0;
+            text-align: left;
+            font: inherit
+        }
+
+        .fc::before,
+        .fc::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 14px;
+            background: var(--sk) repeat-x;
+            background-size: auto 14px
+        }
+
+        .fc::before {
+            top: 0
+        }
+
+        .fc::after {
+            bottom: 0
+        }
+
+        .fc.bk {
+            transform: rotateY(180deg);
+            background: linear-gradient(160deg, #B3171F, #6E0E14);
+            color: #FBE4A4;
+            box-shadow: 0 40px 60px -30px #000, inset 0 0 0 1px #E3A82A
+        }
+
+        .fc b {
+            font: 400 12px "Instrument Sans";
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: inherit;
+            opacity: .8
+        }
+
+        .fc p {
+            font: 300 clamp(26px, 3vw, 36px)/1.15 "Cormorant Garamond", serif;
+            margin: 0
+        }
+
+        .fc small {
+            font-size: 12px;
+            opacity: .78
+        }
+
+        .pt {
+            border-top: 1px solid var(--line)
+        }
+
+        .pt button {
+            display: grid;
+            grid-template-columns: 1fr 30px;
+            gap: 20px;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: 0;
+            border-bottom: 1px solid var(--line);
+            padding: 30px 0;
+            align-items: center;
+            min-height: 44px
+        }
+
+        .pt h3 {
+            margin: 0;
+            font: 300 clamp(26px, 3.4vw, 46px)/1.12 "Cormorant Garamond", serif
+        }
+
+        .pt .pl {
+            font: 300 34px "Cormorant Garamond", serif;
+            transition: transform .5s;
+            justify-self: end;
+            color: var(--red)
+        }
+
+        .pt [aria-expanded=true] .pl {
+            transform: rotate(45deg)
+        }
+
+        .pb {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows .6s cubic-bezier(.2, .8, .2, 1)
+        }
+
+        .pb.o {
+            grid-template-rows: 1fr
+        }
+
+        .pb>div {
+            overflow: hidden
+        }
+
+        .pb .g {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 30px;
+            padding: 10px 0 36px
+        }
+
+        .pb .g p {
+            margin: 0;
+            color: var(--mut);
+            font-size: 14px;
+            min-width: 0
+        }
+
+        .pb .g b {
+            display: block;
+            font: italic 400 20px "Cormorant Garamond", serif;
+            color: var(--red);
+            margin-bottom: 4px
+        }
+
+        .ft {
+            padding-top: clamp(70px, 10vw, 130px);
+            padding-bottom: 20px;
+            background: var(--dk);
+            color: #F6E3B0
+        }
+
+        .ft .g {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 60px
+        }
+
+        .ft .g>* {
+            min-width: 0
+        }
+
+        .ft p {
+            margin: 0 0 4px;
+            color: #CDB88F;
+            font-size: 14px
+        }
+
+        .ft .h2 em {
+            color: #F0B73A
+        }
+
+        .ft .cta {
+            color: #F0B73A
+        }
+
+        .wm {
+            font: 300 clamp(80px, 21vw, 330px)/.9 "Cormorant Garamond", serif;
+            letter-spacing: -.03em;
+            white-space: nowrap;
+            text-align: center;
+            user-select: none
+        }
+
+        .wm i {
+            font-style: italic
+        }
+
+        .wm s {
+            text-decoration: none;
+            display: inline-block;
+            transition: transform .5s cubic-bezier(.3, 1.6, .5, 1);
+            background: linear-gradient(180deg, #FFE08E, #E3A82A 55%, #8A5A0B);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            padding: 0 .02em
+        }
+
+        .wm i s {
+            background: linear-gradient(180deg, #F26B5E, #B3171F 55%, #5E0A10);
+            -webkit-background-clip: text;
+            background-clip: text
+        }
+
+        .wm s:hover {
+            transform: translateY(-.08em) rotate(-3deg)
+        }
+
+        dialog {
+            border: 0;
+            background: none;
+            padding: 0;
+            max-width: 100vw;
+            color: #16100C;
+            overflow: visible
+        }
+
+        dialog::backdrop {
+            background: rgba(18, 4, 6, .72);
+            backdrop-filter: blur(5px)
+        }
+
+        dialog .cd2 {
+            width: min(440px, 88vw);
+            height: 300px;
+            perspective: 1400px;
+            margin: 0 auto
+        }
+
+        dialog .in {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform .8s cubic-bezier(.2, .8, .2, 1)
+        }
+
+        dialog .in.f {
+            transform: rotateY(180deg)
+        }
+
+        dialog .fc {
+            padding: 44px 30px
+        }
+
+        dialog .fc p {
+            font-size: 30px
+        }
+
+        .act {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 22px;
+            flex-wrap: wrap
+        }
+
+        .act button {
+            background: #F3E2A8;
+            color: #16100C;
+            border: 0;
+            padding: 12px 20px;
+            font-size: 12px;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            min-height: 44px
+        }
+
+        .act button:hover {
+            background: #fff
+        }
+
+        .tz {
+            position: fixed;
+            left: 50%;
+            bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+            transform: translate(-50%, 30px);
+            background: #16100C;
+            color: #F6E3B0;
+            border: 1px solid #E3A82A;
+            padding: 11px 20px;
+            font-size: 13px;
+            opacity: 0;
+            transition: .3s;
+            z-index: 40;
+            pointer-events: none
+        }
+
+        .tz.on {
+            opacity: 1;
+            transform: translate(-50%, 0)
+        }
+
+        .win {
+            fill: #FFC04A;
+            animation: fl 4.5s ease-in-out infinite
+        }
+
+        @keyframes fl {
+            50% {
+                opacity: .7
+            }
+        }
+
+        .cl {
+            animation: dr 90s linear infinite alternate
+        }
+
+        @keyframes dr {
+            to {
+                transform: translateX(140px)
+            }
+        }
+
+        .bd {
+            animation: bd 40s linear infinite
+        }
+
+        @keyframes bd {
+            from {
+                transform: translate(-100px, 0)
+            }
+
+            to {
+                transform: translate(1700px, -80px)
+            }
+        }
+
+        .pm {
+            animation: pm 6s ease-in-out infinite alternate;
+            transform-box: fill-box;
+            transform-origin: 50% 100%
+        }
+
+        @keyframes pm {
+            to {
+                transform: rotate(2.5deg)
+            }
+        }
+
+        .tw {
+            animation: tw 4s ease-in-out infinite
+        }
+
+        @keyframes tw {
+            50% {
+                opacity: .12
+            }
+        }
+
+        .gt {
+            animation: gt 3s ease-in-out infinite;
+            transform-box: fill-box;
+            transform-origin: center
+        }
+
+        @keyframes gt {
+            50% {
+                opacity: .12;
+                transform: scaleX(.55)
+            }
+        }
+
+        .ray {
+            animation: ray 9s ease-in-out infinite alternate
+        }
+
+        @keyframes ray {
+            from {
+                opacity: .55
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        .bob {
+            animation: bob 5s ease-in-out infinite alternate
+        }
+
+        @keyframes bob {
+            to {
+                transform: translateY(3px) rotate(.8deg)
+            }
+        }
+
+        .ffl {
+            animation: ff 8s ease-in-out infinite alternate, ffb 3s ease-in-out infinite
+        }
+
+        @keyframes ff {
+            to {
+                transform: translate(var(--dx, 20px), var(--dy, -16px))
+            }
+        }
+
+        @keyframes ffb {
+
+            0%,
+            100% {
+                opacity: .25
+            }
+
+            50% {
+                opacity: 1
+            }
+        }
+
+
+        /* ===== KatoKito app (3+1) ? animasi asli dipertahankan ===== */
+        .appsec{background:var(--bg);position:relative;z-index:3}
+        .app-meta{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+        .app-tabs{display:flex;gap:8px;overflow-x:auto;padding:7px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 55%,transparent);border-radius:999px;max-width:100%}
+        .app-tabs button{white-space:nowrap;border:0;background:transparent;color:var(--mut);padding:11px 20px;border-radius:999px;min-height:44px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;transition:.3s}
+        .app-tabs button.on{background:var(--red);color:#fff}
+        .saku-btn{border:1px solid var(--line);background:transparent;color:var(--ink);padding:10px 18px;border-radius:999px;min-height:44px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+        .saku-btn b{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-left:6px;border-radius:99px;background:var(--red);color:#fff;font-size:10px}
+        .panes{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--card) 78%,transparent);box-shadow:0 34px 70px -48px rgba(0,0,0,.7)}
+        .pane{display:none;padding:clamp(24px,4.5vw,58px)}
+        .pane.on{display:block;animation:rise-app .45s cubic-bezier(.2,.8,.2,1) both}
+        @keyframes rise-app{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+        .pane h3{font:300 clamp(34px,5vw,68px)/1.02 "Cormorant Garamond",serif;margin:0 0 10px}
+        .pane h3 em{color:var(--red);font-style:italic}
+        .lead{max-width:64ch;color:var(--mut);margin:0 0 28px}
+        .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+        .chips button{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;padding:8px 14px;min-height:40px;font-size:12px;transition:.25s}
+        .chips button:hover{border-color:var(--red);color:var(--red)}
+        .form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+        .fld{display:flex;flex-direction:column;gap:8px;min-width:0}
+        .fld.full{grid-column:1/-1}
+        .fld span,.fld label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+        .fld input,.fld select,.fld textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,#fff 62%,transparent);color:var(--ink);padding:13px 14px;font:400 16px "Cormorant Garamond",serif;min-height:48px;resize:vertical}
+        .btn{border:0;border-radius:10px;background:var(--red);color:#fff;padding:13px 24px;min-height:48px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:filter .25s,transform .25s}
+        .btn:hover{filter:brightness(1.15);transform:translateY(-2px)}
+        .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+        .btn:disabled{opacity:.55;cursor:wait;transform:none}
+        .results{margin-top:26px;display:grid;gap:16px}
+        .res-card{border:1px solid var(--line);border-radius:12px;padding:20px;background:color-mix(in srgb,#fff 48%,transparent);animation:rise-app .4s both}
+        .res-card b{font:italic 400 20px "Cormorant Garamond",serif;color:var(--red)}
+        .res-card h4{margin:8px 0;font:400 clamp(22px,2.6vw,32px)/1.25 "Cormorant Garamond",serif}
+        .res-card p{margin:6px 0;color:var(--mut)}
+        .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+        .gloss{border-bottom:1px dotted var(--gold);cursor:help}
+        .act-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+        .act-row button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:9px 14px;min-height:40px;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+        .act-row button:hover{border-color:var(--red);color:var(--red)}
+        .score-wrap{display:grid;grid-template-columns:180px 1fr;gap:28px;align-items:center}
+        .ring{width:160px;height:160px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--red) calc(var(--v)*1%),var(--line) 0);position:relative;transition:--v .9s ease}
+        .ring::before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--card)}
+        .ring span{position:relative;font:300 44px "Cormorant Garamond",serif;color:var(--red)}
+        .bars{display:grid;gap:12px}
+        .barline{display:grid;grid-template-columns:150px 1fr 42px;gap:12px;align-items:center;font-size:13px}
+        .track{height:8px;border-radius:99px;background:color-mix(in srgb,var(--line) 35%,transparent);overflow:hidden}
+        .fill{height:100%;background:var(--red);width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+        .diff{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+        .diff del,.diff ins{padding:4px 9px;border-radius:6px;text-decoration:none;font:italic 400 18px "Cormorant Garamond",serif}
+        .diff del{background:#ffe1dd;color:#8f2d25;text-decoration:line-through}
+        .diff ins{background:#dff3e6;color:#226b4c}
+        .chat{border:1px solid var(--line);border-radius:12px;padding:16px;max-height:320px;overflow:auto;background:color-mix(in srgb,#fff 38%,transparent)}
+        .turn{display:grid;gap:3px;margin:0 0 14px;max-width:80%}
+        .turn.karakter{margin-left:auto;text-align:right}
+        .turn small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+        .turn p{margin:0;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--bg2) 65%,#fff);font:400 17px "Cormorant Garamond",serif}
+        .turn.karakter p{background:var(--red);color:#fff4d5}
+        .mic-live2{animation:pulse-mic 1.15s ease-in-out infinite}
+        @keyframes pulse-mic{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.82}}
+        .drawer{position:fixed;inset:0;z-index:60;display:none}
+        .drawer.on{display:block}
+        .drawer .shade{position:absolute;inset:0;background:rgba(18,4,6,.72);backdrop-filter:blur(5px);animation:fade-app .3s both}
+        @keyframes fade-app{from{opacity:0}to{opacity:1}}
+        .drawer .panel{position:absolute;right:0;top:0;bottom:0;width:min(440px,92vw);background:var(--bg);border-left:3px solid var(--gold);padding:26px;overflow:auto;animation:slide-app .45s cubic-bezier(.2,.8,.2,1) both}
+        @keyframes slide-app{from{transform:translateX(100%)}to{transform:none}}
+        .drawer h3{margin:0 0 16px;font:300 40px "Cormorant Garamond",serif;color:var(--red)}
+        .saku-item{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:4px}
+        .saku-item b{font:400 19px "Cormorant Garamond",serif}
+        .saku-item small{color:var(--mut)}
+        .saku-item button{justify-self:start;border:0;background:none;color:var(--red);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+        .mastery{display:grid;gap:10px;margin:20px 0}
+        .mastery .barline{grid-template-columns:110px 1fr 34px}
+        .close{position:sticky;top:0;float:right;border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:40px;padding:6px 14px}
+        .app-note{font-size:12px;color:var(--mut);margin-top:12px}
+        .app-foot{max-width:64ch;margin:30px auto 0;text-align:center;font-size:13px;color:var(--mut)}
+
+        @media (max-width:860px) {
+            .hd nav {
+                display: none
+            }
+
+            .intro,
+            .ft .g,
+            .pb .g {
+                grid-template-columns: 1fr
+            }
+
+            .row {
+                grid-template-columns: 40px 1fr 24px;
+                gap: 12px
+            }
+
+            .row p,
+            .row small {
+                grid-column: 2
+            }
+
+            .row .ri {
+                display: block;
+                grid-column: 2;
+                width: 100%;
+                max-width: 300px;
+                height: 130px;
+                margin-top: 8px
+            }
+
+            .bar {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .bar label:first-child {
+                grid-column: 1/-1
+            }
+
+            .bar button {
+                grid-column: 1/-1
+            }
+
+            .sub {
+                display: none
+            }
+
+            .hl {
+                top: 96px
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+            * {
+                animation: none !important;
+                transition: none !important
+            }
+
+            html {
+                scroll-behavior: auto
+            }
+
+            .sc3 {
+                transform: none !important
+            }
+        }
+    </style>
+    <header class="hd" id="hd"><a class="lg" href="#top">Kato<i>Kito</i></a>
+        <nav><a href="#top">Tanyo Momen</a><a href="#latihan">Latihan</a><a href="#pituah">Bedah Pituah</a><a
+                href="#" id="navSaku">Saku Adat</a></nav><a class="cta" href="#top" id="go">Tanyo Momen</a>
+    </header>
+    <section class="hero" id="top">
+        <div class="sc3" id="sc3">
+
+            <!-- 1. langit senja, matahari, awan, burung -->
+            <div class="lay" style="--z:-320px;--s:1.23;--k:.02"><svg viewBox="0 0 1600 900"
+                    preserveAspectRatio="xMidYMid slice">
+                    <defs>
+                        <linearGradient id="sk" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#0B0506" />
+                            <stop offset=".3" stop-color="#2B0A0E" />
+                            <stop offset=".48" stop-color="#6E1218" />
+                            <stop offset=".6" stop-color="#B82D1D" />
+                            <stop offset=".68" stop-color="#E9772A" />
+                            <stop offset=".75" stop-color="#F6B848" />
+                            <stop offset="1" stop-color="#FFD97A" />
+                        </linearGradient>
+                        <radialGradient id="sunG">
+                            <stop offset="0" stop-color="#FFF8D8" />
+                            <stop offset=".6" stop-color="#FFD560" />
+                            <stop offset="1" stop-color="#FFB52E" />
+                        </radialGradient>
+                        <radialGradient id="glowG">
+                            <stop offset="0" stop-color="#FFD24F" stop-opacity=".9" />
+                            <stop offset=".25" stop-color="#FF9A2C" stop-opacity=".5" />
+                            <stop offset="1" stop-color="#E5381A" stop-opacity="0" />
+                        </radialGradient>
+                        <linearGradient id="rayG" x1="0" y1="1" x2="0" y2="0">
+                            <stop offset="0" stop-color="#FFE08E" stop-opacity=".55" />
+                            <stop offset="1" stop-color="#FFE08E" stop-opacity="0" />
+                        </linearGradient>
+                        <linearGradient id="roofA" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#32170F" />
+                            <stop offset=".6" stop-color="#170B08" />
+                            <stop offset="1" stop-color="#0A0403" />
+                        </linearGradient>
+                        <linearGradient id="roofB" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#3A1B12" />
+                            <stop offset="1" stop-color="#110806" />
+                        </linearGradient>
+                        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#3F1A10" />
+                            <stop offset="1" stop-color="#190A07" />
+                        </linearGradient>
+                        <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#FFB93A" stop-opacity=".55" />
+                            <stop offset="1" stop-color="#FFB93A" stop-opacity="0" />
+                        </linearGradient>
+                        <linearGradient id="doorG" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#FFB93A" />
+                            <stop offset="1" stop-color="#4A1507" />
+                        </linearGradient>
+                        <linearGradient id="mfar" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#5A141C" />
+                            <stop offset="1" stop-color="#D2692A" />
+                        </linearGradient>
+                        <linearGradient id="mmid" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#2E0B10" />
+                            <stop offset=".7" stop-color="#6E2016" />
+                            <stop offset="1" stop-color="#B04520" />
+                        </linearGradient>
+                        <linearGradient id="nhl" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#1C0A09" />
+                            <stop offset="1" stop-color="#4A1510" />
+                        </linearGradient>
+                        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#F8BE4E" />
+                            <stop offset=".12" stop-color="#E27A2C" />
+                            <stop offset=".35" stop-color="#A52A1E" />
+                            <stop offset=".7" stop-color="#4A0F14" />
+                            <stop offset="1" stop-color="#14070A" />
+                        </linearGradient>
+                        <linearGradient id="grd" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#2A130B" />
+                            <stop offset="1" stop-color="#070303" />
+                        </linearGradient>
+                        <pattern id="ij" width="6" height="14" patternUnits="userSpaceOnUse">
+                            <path d="M1 0V14M4 0V14" stroke="#000" stroke-width="1.2" opacity=".6" />
+                            <path d="M0 7H6" stroke="#7A4026" stroke-width=".6" opacity=".35" />
+                        </pattern>
+                        <pattern id="plank" width="9" height="10" patternUnits="userSpaceOnUse">
+                            <path d="M0 0V10" stroke="#000" stroke-width="1" opacity=".5" />
+                        </pattern>
+                        <filter id="rk" x="-5%" y="-5%" width="110%" height="110%">
+                            <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="4" result="n" />
+                            <feDisplacementMap in="SourceGraphic" in2="n" scale="7" />
+                        </filter>
+                        <filter id="bl">
+                            <feGaussianBlur stdDeviation="14" />
+                        </filter>
+                        <filter id="bl2">
+                            <feGaussianBlur stdDeviation="6" />
+                        </filter>
+                        <filter id="bl3">
+                            <feGaussianBlur stdDeviation="1.4" />
+                        </filter>
+                    </defs>
+                    <rect width="1600" height="900" fill="url(#sk)" />
+                    <g id="st"></g>
+                    <circle cx="1090" cy="560" r="560" fill="url(#glowG)" />
+                    <g class="ray" filter="url(#bl2)" fill="url(#rayG)" style="mix-blend-mode:screen">
+                        <polygon points="1070,560 560,-60 720,-60" />
+                        <polygon points="1090,560 900,-60 1010,-60" />
+                        <polygon points="1100,560 1180,-60 1300,-60" />
+                        <polygon points="1110,560 1480,-60 1640,-60" />
+                    </g>
+                    <g filter="url(#bl)">
+                        <ellipse class="cl" cx="300" cy="300" rx="260" ry="22" fill="#5E1015" opacity=".7" />
+                        <ellipse class="cl" cx="300" cy="322" rx="220" ry="14" fill="#FF8A2E" opacity=".55" />
+                        <ellipse class="cl" cx="820" cy="230" rx="300" ry="20" fill="#7A1519" opacity=".6"
+                            style="animation-duration:120s" />
+                        <ellipse class="cl" cx="820" cy="252" rx="250" ry="12" fill="#FFA43A" opacity=".6"
+                            style="animation-duration:120s" />
+                        <ellipse class="cl" cx="1380" cy="350" rx="220" ry="18" fill="#6E1218" opacity=".6"
+                            style="animation-duration:100s" />
+                        <ellipse class="cl" cx="1380" cy="370" rx="190" ry="11" fill="#FFB347" opacity=".65"
+                            style="animation-duration:100s" />
+                        <ellipse class="cl" cx="560" cy="440" rx="320" ry="14" fill="#FFB347" opacity=".45"
+                            style="animation-duration:140s" />
+                    </g>
+                    <circle cx="1090" cy="556" r="130" fill="#FFE9A0" opacity=".35" filter="url(#bl2)" />
+                    <circle cx="1090" cy="556" r="64" fill="url(#sunG)" />
+                    <path class="bd" d="M0 0q10-10 20 0M24 6q10-10 20 0" fill="none" stroke="#120807" stroke-width="2"
+                        transform="translate(0 320)" />
+                    <path class="bd" d="M0 0q8-8 16 0M20 4q8-8 16 0" fill="none" stroke="#120807" stroke-width="1.6"
+                        transform="translate(0 380)" style="animation-delay:-16s;animation-duration:52s" />
+                </svg></div>
+
+            <!-- 2. gunung -->
+            <div class="lay" style="--z:-230px;--s:1.16;--k:.05"><svg viewBox="0 0 1600 900"
+                    preserveAspectRatio="xMidYMid slice">
+                    <g filter="url(#rk)">
+                        <path
+                            d="M0 610L110 540 230 575 370 500 500 560 640 520 780 575 900 540 1000 596 1100 594 1200 598 1310 530 1430 490 1540 535 1600 515V780H0Z"
+                            fill="url(#mfar)" opacity=".9" />
+                        <path
+                            d="M-40 650L130 500 300 380C360 330 400 305 430 298 470 305 510 335 560 380L760 520 900 600V780H-40Z"
+                            fill="url(#mmid)" />
+                        <path
+                            d="M1000 640L1180 560 1300 440C1340 395 1370 385 1385 380 1410 392 1440 410 1480 450L1600 530V780H1000Z"
+                            fill="url(#mmid)" />
+                    </g>
+                    <g fill="none" stroke="#FFC247" stroke-width="2.4" stroke-linecap="round" opacity=".6"
+                        filter="url(#bl3)">
+                        <path d="M430 298C470 305 510 335 560 380L760 520 900 600" />
+                        <path d="M1000 640L1180 560 1300 440C1340 395 1370 385 1385 380" />
+                    </g>
+                    <g filter="url(#bl)" fill="#F4B060" opacity=".38">
+                        <ellipse class="cl" cx="440" cy="270" rx="70" ry="14" style="animation-duration:70s" />
+                        <ellipse class="cl" cx="480" cy="244" rx="46" ry="10" style="animation-duration:90s" />
+                    </g>
+                    <rect y="560" width="1600" height="170" fill="#FFB347" opacity=".28" filter="url(#bl)" />
+                    <g filter="url(#rk)">
+                        <path d="M0 690C120 640 260 640 380 668C520 700 700 690 880 700V780H0Z" fill="url(#nhl)" />
+                        <path d="M1020 700C1150 668 1300 640 1450 660 1520 668 1570 676 1600 672V780H1020Z"
+                            fill="url(#nhl)" />
+                    </g>
+                </svg></div>
+
+            <!-- 3. danau, tepian jauh, perahu -->
+            <div class="lay" style="--z:-140px;--s:1.1;--k:.08"><svg viewBox="0 0 1600 900"
+                    preserveAspectRatio="xMidYMid slice">
+                    <rect y="626" width="1600" height="274" fill="url(#water)" />
+                    <g filter="url(#rk)" fill="#1A0908">
+                        <path d="M0 644C100 622 220 630 330 626 430 622 520 636 620 644V664H0Z" />
+                        <path d="M1300 642C1380 626 1480 622 1600 632V664H1300Z" />
+                    </g>
+                    <rect y="622" width="1600" height="44" fill="#FFC463" opacity=".4" filter="url(#bl2)" />
+                    <ellipse cx="1090" cy="700" rx="100" ry="80" fill="#FFD560" opacity=".35" filter="url(#bl)" />
+                    <g id="gl"></g>
+                    <g stroke="#FFD98A" stroke-width="2" fill="none" opacity=".5">
+                        <path class="cl" style="animation-duration:20s" d="M300 690q30-8 60 0t60 0" />
+                        <path class="cl" style="animation-duration:26s" d="M800 722q36-9 72 0t72 0" />
+                        <path class="cl" style="animation-duration:23s" d="M1150 700q30-8 60 0t60 0" />
+                        <path class="cl" style="animation-duration:30s" d="M160 748q34-8 68 0t68 0" />
+                    </g>
+                    <g transform="translate(520 712)">
+                        <g class="bob">
+                            <ellipse cx="0" cy="12" rx="40" ry="4" fill="#000" opacity=".4" />
+                            <path d="M-34 0Q0 14 34 0L28 -6H-28Z" fill="#0B0504" stroke="#E3A82A" stroke-width="1"
+                                opacity=".95" />
+                            <path d="M-10 -6V-18H12V-6Z" fill="#0B0504" />
+                            <circle class="win" cx="16" cy="-12" r="3" />
+                        </g>
+                    </g>
+                </svg></div>
+
+            <!-- 4. rumah gadang, rangkiang, palem -->
+            <div class="lay" style="--z:-20px;--s:1.01;--k:.12"><svg viewBox="0 0 1600 900"
+                    preserveAspectRatio="xMidYMid slice">
+                    <defs>
+                        <symbol id="rg" viewBox="0 0 400 270">
+                            <path d="M-4 176C34 168 52 138 58 100C66 136 86 160 124 168Z" fill="url(#roofB)" />
+                            <path d="M404 176C366 168 348 138 342 100C334 136 314 160 276 168Z" fill="url(#roofB)" />
+                            <path
+                                d="M6 140C66 130 102 82 118 4C128 64 162 102 200 108C238 102 272 64 282 4C298 82 334 130 394 140L362 172H38Z"
+                                fill="url(#roofA)" />
+                            <path
+                                d="M6 140C66 130 102 82 118 4C128 64 162 102 200 108C238 102 272 64 282 4C298 82 334 130 394 140L362 172H38Z"
+                                fill="url(#ij)" opacity=".55" />
+                            <g fill="none" stroke="#FFC247" stroke-linecap="round">
+                                <path d="M282 4C298 82 334 130 394 140" stroke-width="2.2" opacity=".85" />
+                                <path d="M118 4C102 82 66 130 6 140" stroke-width="2.2" opacity=".55" />
+                                <path d="M118 4C128 64 162 102 200 108C238 102 272 64 282 4" stroke-width="1.2"
+                                    opacity=".4" />
+                                <path d="M58 100C52 138 34 168-4 176M342 100C348 138 366 168 404 176" stroke-width="1.4"
+                                    opacity=".45" />
+                            </g>
+                            <path d="M60 150H340" stroke="#E3A82A" stroke-width="3" stroke-dasharray="2 6"
+                                stroke-linecap="round" opacity=".75" />
+                            <path d="M54 172H346L334 240H66Z" fill="url(#wall)" />
+                            <path d="M54 172H346L334 240H66Z" fill="url(#plank)" opacity=".5" />
+                            <rect x="52" y="172" width="296" height="8" fill="#A3151C" />
+                            <path d="M52 176H348" stroke="#E3A82A" stroke-width="1.4" stroke-dasharray="3 4" />
+                            <g filter="url(#bl3)">
+                                <rect class="win" x="82" y="194" width="30" height="26" fill="#FFB93A" opacity=".6" />
+                                <rect class="win" x="132" y="194" width="30" height="26" fill="#FFB93A" opacity=".6" />
+                                <rect class="win" x="238" y="194" width="30" height="26" fill="#FFB93A" opacity=".6" />
+                                <rect class="win" x="288" y="194" width="30" height="26" fill="#FFB93A" opacity=".6" />
+                            </g>
+                            <g fill="#8E1018" stroke="#E3A82A" stroke-width="1.6">
+                                <rect x="76" y="188" width="42" height="40" rx="2" />
+                                <rect x="126" y="188" width="42" height="40" rx="2" />
+                                <rect x="232" y="188" width="42" height="40" rx="2" />
+                                <rect x="282" y="188" width="42" height="40" rx="2" />
+                            </g>
+                            <rect class="win" x="82" y="194" width="30" height="26" rx="1" />
+                            <rect class="win" x="132" y="194" width="30" height="26" rx="1" />
+                            <rect class="win" x="238" y="194" width="30" height="26" rx="1" />
+                            <rect class="win" x="288" y="194" width="30" height="26" rx="1" />
+                            <g stroke="#2A0C0C" stroke-width="1.4">
+                                <path
+                                    d="M97 194V220M82 207H112M147 194V220M132 207H162M253 194V220M238 207H268M303 194V220M288 207H318" />
+                            </g>
+                            <rect x="176" y="186" width="48" height="54" fill="url(#doorG)" />
+                            <path d="M176 186H224" stroke="#E3A82A" stroke-width="2" />
+                            <rect x="48" y="238" width="304" height="8" fill="#0E0705" />
+                            <path d="M48 240H352" stroke="#E3A82A" stroke-width="1" opacity=".5" />
+                            <path d="M176 246L150 270H250L224 246Z" fill="url(#spill)" />
+                            <path d="M178 246L166 270H234L222 246Z" fill="#150A06" />
+                            <path d="M174 252H226M171 259H229M168 265H232" stroke="#E3A82A" stroke-width=".8"
+                                opacity=".4" />
+                            <g fill="#0B0504">
+                                <rect x="68" y="246" width="10" height="24" />
+                                <rect x="126" y="246" width="9" height="24" />
+                                <rect x="264" y="246" width="9" height="24" />
+                                <rect x="322" y="246" width="10" height="24" />
+                            </g>
+                        </symbol>
+                        <symbol id="rk" viewBox="0 0 120 150">
+                            <path
+                                d="M2 62C26 58 38 36 44 4C50 30 58 40 60 42C62 40 70 30 76 4C82 36 94 58 118 62L106 80H14Z"
+                                fill="url(#roofA)" />
+                            <path
+                                d="M2 62C26 58 38 36 44 4C50 30 58 40 60 42C62 40 70 30 76 4C82 36 94 58 118 62L106 80H14Z"
+                                fill="url(#ij)" opacity=".5" />
+                            <path d="M76 4C82 36 94 58 118 62" fill="none" stroke="#FFC247" stroke-width="2"
+                                opacity=".8" />
+                            <path d="M20 80H100L96 114H24Z" fill="url(#wall)" />
+                            <path d="M20 80H100L96 114H24Z" fill="url(#plank)" opacity=".5" />
+                            <rect x="20" y="80" width="80" height="5" fill="#A3151C" />
+                            <path d="M20 83H100" stroke="#E3A82A" stroke-width="1" stroke-dasharray="3 4" />
+                            <rect x="50" y="94" width="20" height="20" fill="#2C0F08" stroke="#E3A82A"
+                                stroke-width="1" />
+                            <g fill="#0B0504">
+                                <rect x="26" y="114" width="7" height="36" />
+                                <rect x="48" y="114" width="7" height="36" />
+                                <rect x="66" y="114" width="7" height="36" />
+                                <rect x="88" y="114" width="7" height="36" />
+                            </g>
+                        </symbol>
+                    </defs>
+                    <path d="M300 806C520 772 760 766 1000 764S1420 758 1600 766V900H300Z" fill="url(#grd)" />
+                    <path d="M300 806C520 772 760 766 1000 764S1420 758 1600 766" fill="none" stroke="#FFC247"
+                        stroke-width="2" opacity=".35" />
+                    <path d="M540 700C640 682 800 680 930 698V730H540Z" fill="#120706" filter="url(#rk)" />
+                    <g opacity=".82" filter="url(#bl3)">
+                        <use href="#rg" x="640" y="515" width="250" height="169" />
+                    </g>
+                    <ellipse cx="1200" cy="770" rx="350" ry="16" fill="#000" opacity=".5" filter="url(#bl2)" />
+                    <use href="#rg" x="880" y="340" width="640" height="432" />
+                    <use href="#rk" x="770" y="656" width="96" height="120" />
+                    <g class="pm">
+                        <path d="M470 800C482 660 470 560 492 470" stroke="#120906" stroke-width="12" fill="none" />
+                        <g fill="#120906">
+                            <path d="M490 470C440 440 400 450 360 490C420 470 450 470 490 470Z" />
+                            <path d="M490 470C540 430 590 440 620 480C560 462 520 466 490 470Z" />
+                            <path d="M490 470C470 410 500 380 540 372C510 402 500 430 490 470Z" />
+                            <path d="M490 470C430 420 400 380 350 380C410 400 440 430 490 470Z" />
+                            <path d="M490 470C520 440 570 410 600 420C560 430 520 450 490 470Z" />
+                        </g>
+                        <g fill="none" stroke="#FFC247" stroke-width="1.6" opacity=".55">
+                            <path d="M490 470C540 430 590 440 620 480" />
+                            <path d="M490 470C470 410 500 380 540 372" />
+                        </g>
+                    </g>
+                    <g class="pm" style="animation-delay:-2s">
+                        <path d="M1560 770C1550 680 1560 600 1540 520" stroke="#120906" stroke-width="10" fill="none" />
+                        <g fill="#120906">
+                            <path d="M1540 520C1500 490 1450 500 1420 540C1480 520 1510 520 1540 520Z" />
+                            <path d="M1540 520C1590 490 1630 510 1650 540C1600 524 1570 520 1540 520Z" />
+                            <path d="M1540 520C1530 470 1560 450 1590 446C1570 470 1555 495 1540 520Z" />
+                        </g>
+                        <g fill="none" stroke="#FFC247" stroke-width="1.6" opacity=".55">
+                            <path d="M1540 520C1500 490 1450 500 1420 540" />
+                        </g>
+                    </g>
+                </svg></div>
+
+            <!-- 5. latar depan -->
+            <div class="lay" style="--z:90px;--s:.94;--k:.2"><svg viewBox="0 0 1600 900"
+                    preserveAspectRatio="xMidYMid slice">
+                    <g filter="url(#rk)">
+                        <path d="M0 800C240 760 520 810 820 785S1360 770 1600 795V900H0Z" fill="url(#grd)" />
+                        <path d="M0 850C300 822 600 858 900 842S1400 828 1600 848V900H0Z" fill="#050202" />
+                    </g>
+                    <path d="M0 800C240 760 520 810 820 785" fill="none" stroke="#FFC247" stroke-width="2"
+                        opacity=".35" />
+                    <g filter="url(#rk)" fill="#0A0504">
+                        <path d="M-20 900C20 780 90 720 190 700C150 770 130 830 140 900Z" />
+                        <path d="M60 900C60 820 120 760 230 760C190 800 170 850 180 900Z" fill="#150A06" />
+                        <path d="M1620 900C1580 790 1500 740 1400 730C1440 790 1470 840 1460 900Z" />
+                    </g>
+                    <g id="gl1" class="pm"></g>
+                    <g id="gr1" class="pm" style="animation-delay:-3s"></g>
+                    <g id="ff"></g>
+                </svg></div>
+        </div>
+        <div class="vig"></div>
+        <div class="grain"></div>
+        <div class="hl">
+            <div class="ey">Ranah Minang <span style="opacity:.9">empat kato, satu raso</span></div>
+            <h1><span><b style="--n:0">Baraja bakato</b></span><span><b style="--n:1">jo raso,</b></span><span><b
+                        style="--n:2">jo pareso.</b></span></h1>
+        </div>
+        <p class="sub">Mamak Digital untuk anak muda dan perantau Minang. Ceritakan situasinya, KatoKito
+            carikan kalimat yang pas ? sopan, basamo raso jo pareso.</p>
+        <form class="bar" id="fm"><label>Situasi<input id="sit" placeholder="Terima kasih ke Mamak…"
+                    aria-label="Situasi"></label><label>Lawan bicara<select id="rel" aria-label="Lawan bicara">
+                    <option>Mamak / orang tua</option>
+                    <option>Kawan sabaya</option>
+                    <option>Adik / yang lebih muda</option>
+                    <option>Mintuo (mertua)</option>
+                </select></label><label>Level<select id="lv" aria-label="Level">
+                    <option>Pemula</option>
+                    <option>Fasih</option>
+                </select></label><button type="submit">Carikan kalimat</button></form>
+    </section>
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="sec">
+        <div class="wrap intro">
+            <div>
+                <div class="mk"><i>I</i><span>Tentang KatoKito</span></div>
+                <h2 class="h2" style="margin-bottom:44px">Di Minang, cara berkata<br>sama penting dengan <em>isi
+                        kata.</em></h2>
+                <p class="dc">Kato Nan Ampek mengatur siapa berbicara kepada siapa: mendaki kepada yang dituakan,
+                    mendatar kepada kawan, menurun kepada yang muda, melereng kepada yang disegani. Banyak anak muda dan
+                    perantau tahu aturannya, tapi ragu saat harus mengucapkannya. KatoKito menemani mereka dari situasi
+                    nyata sampai kalimat yang siap dikirim atau diucapkan.</p>
+                <blockquote>
+                    <p>“Anak dipangku, kamanakan dibimbiang.”</p><small>Petatah · tanggung jawab mamak membimbing
+                        kemenakan dengan kasih</small>
+                </blockquote>
+            </div>
+            <div class="pn" id="pn"><svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+                    <defs>
+                        <pattern id="lat" width="40" height="40" patternUnits="userSpaceOnUse">
+                            <path d="M20 0L40 20 20 40 0 20Z" fill="none" stroke="#E3A82A" stroke-width=".8"
+                                opacity=".5" />
+                            <circle cx="20" cy="20" r="2" fill="#E3A82A" opacity=".7" />
+                        </pattern>
+                        <pattern id="tri" width="22" height="20" patternUnits="userSpaceOnUse">
+                            <path d="M0 20L11 3 22 20Z" fill="#E3A82A" />
+                        </pattern>
+                    </defs>
+                    <rect width="400" height="500" fill="#8E1018" />
+                    <rect x="12" y="12" width="376" height="476" fill="none" stroke="#E3A82A" stroke-width="2" />
+                    <rect x="24" y="24" width="352" height="452" fill="url(#lat)" />
+                    <rect x="24" y="24" width="352" height="28" fill="#120807" />
+                    <rect x="24" y="30" width="352" height="20" fill="url(#tri)" />
+                    <rect x="24" y="448" width="352" height="28" fill="#120807" />
+                    <rect x="24" y="452" width="352" height="20" fill="url(#tri)"
+                        transform="translate(0 920) scale(1 -1)" style="transform-origin:0 0" />
+                    <g transform="translate(200 250)">
+                        <polygon points="0,-128 98,0 0,128 -98,0" fill="#120807" stroke="#E3A82A" stroke-width="2.4" />
+                        <polygon points="0,-92 70,0 0,92 -70,0" fill="#B3171F" stroke="#E3A82A" stroke-width="1.6" />
+                        <polygon points="0,-56 42,0 0,56 -42,0" fill="#120807" stroke="#E3A82A" stroke-width="1.4" />
+                        <polygon points="0,-26 20,0 0,26 -20,0" fill="#E3A82A" />
+                        <circle r="6" fill="#120807" />
+                        <g fill="#E3A82A">
+                            <polygon points="0,-146 7,-138 0,-130 -7,-138" />
+                            <polygon points="0,146 7,138 0,130 -7,138" />
+                            <polygon points="116,0 108,7 100,0 108,-7" />
+                            <polygon points="-116,0 -108,7 -100,0 -108,-7" />
+                        </g>
+                    </g>
+                    <g fill="#120807" stroke="#E3A82A" stroke-width="1.4">
+                        <polygon points="62,96 76,110 62,124 48,110" />
+                        <polygon points="338,96 352,110 338,124 324,110" />
+                        <polygon points="62,376 76,390 62,404 48,390" />
+                        <polygon points="338,376 352,390 338,404 324,390" />
+                    </g>
+                </svg><span>Motif songket, penghias kain adat</span></div>
+        </div>
+    </section>
+
+    <section class="sec" id="kato" style="background:var(--bg2)">
+        <div class="wrap">
+            <div class="mk"><i>II</i><span>Kato Nan Ampek</span></div>
+            <div class="top">
+                <h2 class="h2">Empat arah tutur,<br><em>satu adat.</em></h2>
+                <p>Arahkan kursor ke tiap kato untuk melihat bentuknya. Di ponsel, gambar tampil langsung di bawah teks.
+                </p>
+            </div>
+            <div class="list" id="kl"></div>
+        </div>
+    </section>
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="sec dk" id="latihan">
+        <div class="wrap">
+            <div class="mk"><i>III</i><span>Latihan sapaan</span></div>
+            <div class="top">
+                <h2 class="h2">Latihan dimulai<br><em>dari sapaan.</em></h2>
+                <p>Arahkan kursor ke kartu untuk membukanya sebagai kipas, lalu klik kartu untuk membalik dan melihat
+                    artinya.</p>
+            </div>
+            <div class="deck" id="dk"></div>
+        </div>
+    </section>
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="sec" id="pituah">
+        <div class="wrap">
+            <div class="mk"><i>IV</i><span>Bedah Pituah</span></div>
+            <div class="top">
+                <h2 class="h2">Apo makna<br>di baliak <em>kato tu?</em></h2>
+                <p>Maknanya hanya dari petatah yang sudah dikurasi. Yang belum ada tidak ditebak.</p>
+            </div>
+            <div class="pt" id="pt"></div>
+        </div>
+    </section>
+    <section class="sec appsec" id="app">
+        <div class="wrap">
+            <div class="app-meta">
+                <div class="mk"><i>3+1</i><span>KatoKito ? Langsung Pakai</span></div>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                    <div class="app-tabs" role="tablist">
+                        <button type="button" class="on" data-pane="tanyo" role="tab" aria-selected="true">Tanyo Momen</button>
+                        <button type="button" data-pane="latihan" role="tab" aria-selected="false">Latihan / Roleplay</button>
+                        <button type="button" data-pane="bedah" role="tab" aria-selected="false">Bedah Pituah</button>
+                    </div>
+                    <button type="button" class="saku-btn" id="openSaku">Saku Adat <b id="sakuCount">0</b></button>
+                </div>
+            </div>
+
+            <div class="panes">
+                <div class="pane on" id="pane-tanyo" role="tabpanel">
+                    <h3>Tanyo <em>Momen</em></h3>
+                    <p class="lead">Ceritakan situasinya. KatoKito meracik dua opsi kalimat Minang: Ringkas untuk WA dan Halus untuk lisan, lengkap dengan arti dan Kato Nan Ampek.</p>
+                    <div class="chips" id="chips">
+                        <button type="button" data-chip="Terima kasih ke Mamak">Terima kasih ke Mamak</button>
+                        <button type="button" data-chip="Minta maaf ke orang tua">Minta maaf ke orang tua</button>
+                        <button type="button" data-chip="Menolak halus ajakan">Menolak halus ajakan</button>
+                    </div>
+                    <form id="tanyoForm" class="form-grid">
+                        <label class="fld full"><span>Situasi</span><input id="tanyoSituasi" placeholder="Contoh: berterima kasih karena Mamak menolong" required></label>
+                        <label class="fld"><span>Lawan bicara</span><select id="tanyoLawan">
+                            <option>Mamak / Orang Tua</option><option>Guru / Tetua</option><option>Kawan Sebaya</option><option>Adik / Kemenakan</option><option>Mintuo / Besan</option>
+                        </select></label>
+                        <label class="fld"><span>Saluran</span><select id="tanyoSaluran"><option>Chat WA</option><option>Lisan Langsung</option><option>Acara Adat</option></select></label>
+                        <div class="fld" style="justify-content:end"><button class="btn" type="submit" id="tanyoSubmit">Carikan kalimat</button></div>
+                    </form>
+                    <div class="results" id="tanyoResult"></div>
+                </div>
+
+                <div class="pane" id="pane-latihan" role="tabpanel">
+                    <h3>Latihan <em>/ Roleplay</em></h3>
+                    <p class="lead">Jawab tiga giliran dengan suara atau teks. Skor Raso jo Pareso, tiga sumbu, dan diff-checker merah ke hijau muncul real-time.</p>
+                    <div class="chips" id="scenarios"></div>
+                    <div class="chat" id="chat"><p class="app-note">Pilih skenario untuk mulai latihan.</p></div>
+                    <div class="form-grid" style="margin-top:16px">
+                        <div class="fld full"><span>Jawabanmu</span><textarea id="latihInput" rows="2" placeholder="Ketik jawaban Minangmu..."></textarea></div>
+                        <div class="fld" style="grid-column:1/-1;display:flex;flex-direction:row;gap:10px;flex-wrap:wrap">
+                            <button type="button" class="btn" id="latihKirim">Kirim jawaban</button>
+                            <button type="button" class="btn ghost" id="micBtn"><span id="micIcon">?</span> <span id="micLabel">Ucapkan</span></button>
+                        </div>
+                    </div>
+                    <div class="results" id="evalResult"></div>
+                </div>
+
+                <div class="pane" id="pane-bedah" role="tabpanel">
+                    <h3>Bedah <em>Pituah</em></h3>
+                    <p class="lead">Tempel pesan WA dari orang tua atau petatah yang kamu dengar. Makna hanya diambil dari kurasi; yang belum ada tidak ditebak.</p>
+                    <form id="bedahForm" class="form-grid">
+                        <label class="fld full"><span>Ungkapan / pituah</span><textarea id="bedahInput" rows="3" placeholder="Contoh: Anak dipangku, kamanakan dibimbiang" required></textarea></label>
+                        <div class="fld" style="grid-column:1/-1"><button class="btn" type="submit" id="bedahSubmit">Bedah maknanya</button></div>
+                    </form>
+                    <div class="results" id="bedahResult"></div>
+                </div>
+            </div>
+            <p class="app-foot">KatoKito adalah kawan baraja sebelum turun ke medan nan bapaneh. Validasi adat tertinggi tetap pada Niniak Mamak &amp; LKAAM.</p>
+        </div>
+    </section>
+    <div class="band" aria-hidden="true"></div>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <footer class="ft" id="saku">
+        <div class="wrap">
+            <div class="g">
+                <div>
+                    <div class="h2" style="font-size:clamp(32px,4vw,56px)">Turun ka <em>medan</em> nan bapaneh.</div>
+                </div>
+                <div>
+                    <p>KatoKito adalah alat bantu belajar. Validasi akhir tetap pada Niniak Mamak, urang tuo, dan
+                        rujukan adat (LKAAM/BAM).</p>
+                </div>
+                <div>
+                    <p>Fitur: Tanyo Momen, Latihan Diff-Checker, Bedah Pituah, dan Saku Adat.</p>
+                    <p style="margin-top:14px"><a class="cta" href="#top">Mulai sekarang</a></p>
+                </div>
+            </div>
+            <div class="wm" id="wm" aria-label="KatoKito"></div>
+        </div>
+    </footer>
+    <div class="peek" id="pk" aria-hidden="true"></div>
+    <dialog id="dlg" aria-label="Hasil kalimat">
+        <div class="cd2">
+            <div class="in" id="fl">
+                <div class="fc"><b id="dk1"></b>
+                    <p id="dm"></p><small>Klik kartu untuk melihat arti</small>
+                </div>
+                <div class="fc bk"><b>Artinya</b>
+                    <p id="di"></p><small id="dt"></small>
+                </div>
+            </div>
+        </div>
+        <div class="act"><button id="bf">Balik kartu</button><button id="ba">Audio</button><button
+                id="bc">Salin</button><button id="bx">Tutup</button></div>
+    </dialog>
+    <div class="tz" id="tz" role="status"></div>
+    <div class="drawer" id="sakuDrawer" role="dialog" aria-modal="true" aria-label="Saku Adat">
+        <div class="shade" data-close-saku></div>
+        <div class="panel">
+            <button type="button" class="close" data-close-saku>Tutup</button>
+            <h3>Saku Adat</h3>
+            <p class="app-note">Kalimat dan kosakata tersimpan di browser ini (localStorage).</p>
+            <div class="mastery" id="mastery"></div>
+            <div id="sakuList"></div>
+        </div>
+    </div>
+
+    <script>
+        const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]; const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let tz; const toast = m => { const t = $("#tz"); t.textContent = m; t.classList.add("on"); clearTimeout(tz); tz = setTimeout(() => t.classList.remove("on"), 2200) };
+        /* elemen dekor adegan (bintang, kilau danau, rumput, kunang-kunang) */
+        const NS = "http://www.w3.org/2000/svg", mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e };
+        let sd = 7; const rnd = () => { sd |= 0; sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+        (() => {
+            const st = $("#st"); for (let i = 0; i < 70; i++) { const c = mk("circle", { cx: rnd() * 1600, cy: rnd() * 300, r: .6 + rnd() * 1.1, fill: "#FFE9B0", class: "tw" }, st); c.style.animationDelay = -rnd() * 5 + "s"; c.style.animationDuration = 3 + rnd() * 4 + "s"; c.style.opacity = .35 + rnd() * .5 }
+            const gl = $("#gl"); for (let i = 0; i < 52; i++) { const t = i / 51, sp = 8 + t * 130, w = 10 + rnd() * (18 + t * 80), r = mk("rect", { x: 1090 + (rnd() - .5) * 2 * sp - w / 2, y: 640 + t * 118, width: w, height: 1.6 + t * 2.2, rx: 1.2, fill: rnd() > .5 ? "#FFF0B8" : "#FFC94A", class: "gt" }, gl); r.style.opacity = .35 + rnd() * .5; r.style.animationDelay = -rnd() * 5 + "s"; r.style.animationDuration = 2.4 + rnd() * 3 + "s" }
+            const gb = (id, x0, x1, n, h0, h1, pk) => { const g = $(id); for (let i = 0; i < n; i++) { const x = x0 + rnd() * (x1 - x0), near = 1 - Math.min(1, Math.abs(x - pk) / (x1 - x0)), h = h0 + rnd() * (h1 - h0) * (.35 + near * .9), b = (rnd() - .5) * h * .5; mk("path", { d: `M${x - 3} 912Q${x + b * .2} ${912 - h * .55} ${x + b} ${912 - h}Q${x + b * .3 + 3} ${912 - h * .5} ${x + 4} 912Z`, fill: rnd() > .5 ? "#080403" : "#120906" }, g) } };
+            gb("#gl1", -30, 560, 150, 40, 130, -30); gb("#gr1", 1060, 1630, 150, 40, 130, 1630);
+            const ff = $("#ff"); for (let i = 0; i < 18; i++) { const g = mk("g", { class: "ffl" }, ff), x = 100 + rnd() * 1400, y = 620 + rnd() * 230; mk("circle", { cx: x, cy: y, r: 9, fill: "#FFC94A", opacity: .22 }, g); mk("circle", { cx: x, cy: y, r: 2.2, fill: "#FFE9A0" }, g); g.style.setProperty("--dx", (rnd() - .5) * 60 + "px"); g.style.setProperty("--dy", (rnd() - .5) * 40 + "px"); g.style.animationDuration = (6 + rnd() * 6) + "s," + (2.5 + rnd() * 3) + "s"; g.style.animationDelay = -rnd() * 6 + "s" }
+        })();
+        /* header + paralaks scroll */
+        const hd = $("#hd"), hero = $(".hero"); let ly = 0; addEventListener("scroll", () => { hd.classList.toggle("sc", scrollY > 50); if (!ly) { ly = 1; requestAnimationFrame(() => { ly = 0; if (scrollY < innerHeight * 1.2) hero.style.setProperty("--sy", scrollY) }) } }, { passive: true });
+        /* hero 3D miring mengikuti kursor */
+        if (!RM) { const s = $("#sc3"); let tx = 0, ty = 0, cx = 0, cy = 0; hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width * 2 - 1; ty = (e.clientY - r.top) / r.height * 2 - 1 }, { passive: true }); hero.addEventListener("pointerleave", () => { tx = 0; ty = 0 }); (function l() { cx += (tx - cx) * .06; cy += (ty - cy) * .06; s.style.setProperty("--ry", (cx * 5).toFixed(2) + "deg"); s.style.setProperty("--rx", (-cy * 3.5).toFixed(2) + "deg"); requestAnimationFrame(l) })() }
+        /* panel songket miring */
+        const pn = $("#pn"); pn.addEventListener("pointermove", e => { const r = pn.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; pn.style.setProperty("--ty", x * 12 + "deg"); pn.style.setProperty("--tx", -y * 10 + "deg") }); pn.addEventListener("pointerleave", () => { pn.style.setProperty("--ty", "0deg"); pn.style.setProperty("--tx", "0deg") });
+        /* Kato Nan Ampek */
+        const sv = (bg, body) => `<svg viewBox="0 0 250 320"><rect width="250" height="320" fill="${bg}"/><rect x="10" y="10" width="230" height="300" fill="none" stroke="#E8B53A" stroke-width="1.5" stroke-dasharray="2 6"/>${body}</svg>`;
+        const KT = [["Kato Mandaki", "Kepada yang lebih tua dan dihormati", "Merendah, penuh permisi. ‘Ampun Mamak, buliah ambo batanyo saketek?’", "Mamak, orang tua, guru", sv("#A3151C", '<path d="M40 250h40v-36h40v-36h40v-36h50V70" fill="none" stroke="#F4C54A" stroke-width="8" stroke-linejoin="round"/><path d="M190 70l12 18M190 70l-12 18" stroke="#F4C54A" stroke-width="6"/>')], ["Kato Mandata", "Kepada kawan sebaya", "Akrab dan setara, tanpa mengejek. ‘Yok kito karajoan basamo, yo.’", "Teman, saudara seumur", sv("#17100D", '<g stroke="#F4C54A" stroke-width="7" stroke-linecap="round"><path d="M40 120h170M40 160h170M40 200h170"/></g><g fill="#F4C54A"><path d="M125 100l10 10-10 10-10-10z"/><path d="M125 180l10 10-10 10-10-10z"/></g>')], ["Kato Manurun", "Kepada yang lebih muda", "Mengayomi, membimbing, tanpa menggurui. ‘Adiak, buliah Uda bantu?’", "Adik, kemenakan, anak", sv("#5C0F14", '<path d="M40 70h40v36h40v36h40v36h50v36" fill="none" stroke="#F4C54A" stroke-width="8" stroke-linejoin="round"/><path d="M190 250l12-18M190 250l-12-18" stroke="#F4C54A" stroke-width="6"/>')], ["Kato Malereng", "Kepada yang disegani", "Berkias dan menjaga malu, tidak menolak terang-terangan. ‘Wak ambo sapakat, Mak. Kok buliah kito rundiangkan dulu.’", "Mertua, ipar, sumando", sv("#D6A12A", '<path d="M30 230C90 230 110 180 130 150S180 90 220 90" fill="none" stroke="#17100D" stroke-width="8" stroke-linecap="round"/><path d="M30 262C100 262 130 210 150 180S190 124 220 124" fill="none" stroke="#17100D" stroke-width="4" stroke-linecap="round" opacity=".6"/>')]];
+        $("#kl").innerHTML = KT.map((k, i) => `<a class="row" data-i="${i}" href="#latihan"><i>${["I", "II", "III", "IV"][i]}</i><h3>${k[0]}</h3><p>${k[2]}</p><small>${k[1]}<br>${k[3]}</small><span class="ar">↗</span><span class="ri">${k[4]}</span></a>`).join("");
+        $("#pk").innerHTML = KT.map(k => k[4]).join("");
+        if (matchMedia("(hover:hover)").matches && !RM) { const pk = $("#pk"); let x = 0, y = 0, px = 0, py = 0, vx = 0, on = false; $("#kl").addEventListener("pointermove", e => { x = e.clientX; y = e.clientY }); $$(".row").forEach(r => { r.addEventListener("pointerenter", e => { if (!on) { px = e.clientX; py = e.clientY } on = true; pk.classList.add("on"); $$("svg", pk).forEach((s, i) => s.classList.toggle("on", i == r.dataset.i)) }); r.addEventListener("pointerleave", () => { on = false; pk.classList.remove("on") }) }); (function l() { const nx = px + (x - px) * .12; vx = nx - px; px = nx; py += (y - py) * .12; pk.style.transform = `translate3d(${px + 30}px,${py - 160}px,0) perspective(800px) rotateY(${Math.max(-25, Math.min(25, vx * 1.4))}deg) rotate(${Math.max(-8, Math.min(8, vx * .4))}deg)`; requestAnimationFrame(l) })() }
+        /* dek kartu 3D */
+        const DK = [["Kato Mandaki", "Ampun Mamak, buliah ambo batanyo saketek?", "Permisi Paman, bolehkah saya bertanya sedikit?", "Pakai ‘ambo’, bukan ‘den/awak’."], ["Kato Mandata", "Yok kito karajoan basamo, yo.", "Ayo kita kerjakan bersama, ya.", "Akrab, tapi jangan memaksa."], ["Kato Manurun", "Adiak, buliah Uda bantu?", "Dik, boleh Kakak bantu?", "Bimbing, jangan menggurui."], ["Kato Malereng", "Wak ambo sapakat, Mak. Kok buliah kito rundiangkan dulu.", "Saya setuju, Bu. Kalau boleh kita rundingkan dulu.", "Berkias, tidak menolak terang-terangan."]];
+        $("#dk").innerHTML = DK.map((d, i) => `<div class="cd" style="--i:${i - 1.5};--zz:${-Math.abs(i - 1.5) * 50}"><div class="in"><button class="fc"><b>${d[0]}</b><p>${d[1]}</p><small>Klik untuk membalik</small></button><button class="fc bk" tabindex="-1"><b>Artinya</b><p>${d[2]}</p><small>${d[3]}</small></button></div></div>`).join("");
+        $$(".cd").forEach(c => { const n = $(".in", c); c.addEventListener("click", () => { const f = +n.style.getPropertyValue("--f") || 0; n.style.setProperty("--f", f ? 0 : 1) }); c.addEventListener("pointermove", e => { if (RM) return; const r = c.getBoundingClientRect(); n.style.setProperty("--ty", ((e.clientX - r.left) / r.width - .5) * 14 + "deg"); n.style.setProperty("--tx", -((e.clientY - r.top) / r.height - .5) * 10 + "deg") }); c.addEventListener("pointerleave", () => { n.style.setProperty("--ty", "0deg"); n.style.setProperty("--tx", "0deg") }) });
+        /* petatah */
+        const PT = [["Anak dipangku, kamanakan dibimbiang", "Anak dipangku dan kemenakan dibimbing.", "Tanggung jawab mamak dan keluarga mendidik dengan kasih.", "Hangat dan penuh kewajiban."], ["Bajalan paliharo kaki, bakato paliharo lidah", "Berjalan jaga kaki, berkata jaga lidah.", "Hati-hati bertindak dan berbicara agar tidak menyakiti.", "Lembut namun tegas."], ["Alun takilek alah takalam", "Belum terkilat sudah terkalam.", "Peka memahami maksud dari isyarat sebelum diucapkan.", "Pujian sekaligus harapan, dekat dengan Kato Malereng."], ["Raso dibao naiak, pareso dibao turun", "Rasa dibawa naik, periksa dibawa turun.", "Seimbangkan empati dan pertimbangan akal.", "Prinsip inti etika tutur Minang."]];
+        $("#pt").innerHTML = PT.map((p, i) => `<div><button aria-expanded="false" aria-controls="p${i}"><h3>${p[0]}</h3><span class="pl" aria-hidden="true">+</span></button><div class="pb" id="p${i}" role="region"><div><div class="g"><p><b>Arti harfiah</b>${p[1]}</p><p><b>Makna tersirat</b>${p[2]}</p><p><b>Nuansa</b>${p[3]}</p></div></div></div></div>`).join("");
+        $$("#pt button").forEach(b => b.onclick = () => { const o = b.getAttribute("aria-expanded") === "true"; $$("#pt button").forEach(x => { x.setAttribute("aria-expanded", "false"); x.nextElementSibling.classList.remove("o") }); if (!o) { b.setAttribute("aria-expanded", "true"); b.nextElementSibling.classList.add("o") } });
+        /* wordmark */
+        $("#wm").innerHTML = "Kato".split("").map(c => `<s>${c}</s>`).join("") + "<i>" + "Kito".split("").map(c => `<s>${c}</s>`).join("") + "</i>";
+        /* Tanyo Momen */
+        const RL = { "Mamak / orang tua": ["Mandaki", "Mamak"], "Kawan sabaya": ["Mandata", "sanang"], "Adik / yang lebih muda": ["Manurun", "Adiak"], "Mintuo (mertua)": ["Malereng", "Mak"] };
+        const TP = { thanks: ["Tarimo kasih banyak {A}, ateh bantuannyo ka ambo.", "Terima kasih banyak {A}, atas bantuannya kepada saya."], sorry: ["Ampun {A}, ambo mintak maaf ateh kasalahan ambo.", "Mohon {A}, saya minta maaf atas kesalahan saya."], ask: ["Ampun {A}, buliah ambo batanyo saketek?", "Mohon {A}, bolehkah saya bertanya sedikit?"], buy: ["Ampun {A}, buliah ambo mambali nasi jo gulai ciek? Tarimo kasih, {A}.", "Mohon {A}, bolehkah saya membeli nasi dengan gulai satu porsi? Terima kasih, {A}."], gen: ["Ampun {A}, ambo nio manyampaikan maksud ambo jo elok.", "Mohon {A}, saya ingin menyampaikan maksud saya dengan baik."] };
+        const it = s => { s = s.toLowerCase(); return /terima kasih|makasih|bantu/.test(s) ? "thanks" : /maaf|salah/.test(s) ? "sorry" : /beli|pesan|makan|nasi|lapau/.test(s) ? "buy" : /izin|restu|minta|boleh|tanya/.test(s) ? "ask" : "gen" };
+        const tone = (t, k, a, id) => { t = t.replace(/\{A\}/g, a); if (k === "Mandata") t = t.replace(/Ampun |Mohon /g, "").replace(id ? /saya/g : /ambo/g, id ? "aku" : "awak"); if (k === "Manurun") t = t.replace(/Ampun |Mohon /g, "").replace(id ? /saya/g : /ambo/g, id ? "kakak" : "uda"); return t.charAt(0).toUpperCase() + t.slice(1) };
+        const dlg = $("#dlg"); let cur = "";
+        $("#fm").addEventListener("submit", e => { e.preventDefault(); const s = $("#sit").value.trim() || "terima kasih", [k, a] = RL[$("#rel").value], T = TP[it(s)]; cur = tone(T[0], k, a, 0); $("#dk1").textContent = "Kato " + k; $("#dm").textContent = cur; $("#di").textContent = tone(T[1], k, a, 1); $("#dt").textContent = $("#lv").value === "Pemula" ? "Pakai kalimat ini apa adanya dulu, lalu ubah sesuai raso." : "Tambah kekayaan kata sesuai suasana."; $("#fl").classList.remove("f"); dlg.showModal() });
+        $("#fl").onclick = () => $("#fl").classList.toggle("f"); $("#bf").onclick = () => $("#fl").classList.toggle("f"); $("#bx").onclick = () => dlg.close(); dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close() });
+        $("#ba").onclick = () => { if (!("speechSynthesis" in window)) return kkToast("Audio belum didukung browser ini"); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(cur); u.lang = "id-ID"; u.rate = .9; speechSynthesis.speak(u) };
+        $("#bc").onclick = async () => { try { await navigator.clipboard.writeText(cur); kkToast("Tersalin") } catch (x) { kkToast("Blok teksnya lalu salin manual") } };
+        $("#go").addEventListener("click", () => setTimeout(() => $("#sit").focus({ preventScroll: true }), 400));
+        /* ===== Aplikasi KatoKito 3+1 (data kurasi, tanpa backend) ===== */
+        const KK_KATO = ["Mandaki","Mandata","Manurun","Malereng"];
+        const PETATAH = [
+          { teks:"Anak dipangku, kamanakan dibimbiang", harfiah:"Anak dipangku dan kemenakan dibimbing.", tersirat:"Tanggung jawab mamak dan keluarga mendidik dengan kasih.", nuansa:"Hangat dan penuh kewajiban.", kato:"Mandaki" },
+          { teks:"Bajalan paliharo kaki, bakato paliharo lidah", harfiah:"Berjalan jaga kaki, berkata jaga lidah.", tersirat:"Hati-hati bertindak dan berbicara agar tidak menyakiti.", nuansa:"Lembut namun tegas.", kato:"Mandata" },
+          { teks:"Alun takilek alah takalam", harfiah:"Belum terkilat sudah terkalam.", tersirat:"Peka memahami maksud dari isyarat sebelum diucapkan.", nuansa:"Pujian sekaligus harapan, dekat dengan Kato Malereng.", kato:"Malereng" },
+          { teks:"Raso dibao naiak, pareso dibao turun", harfiah:"Rasa dibawa naik, periksa dibawa turun.", tersirat:"Seimbangkan empati dan pertimbangan akal.", nuansa:"Prinsip inti etika tutur Minang.", kato:"Mandata" }
+        ];
+        const KOSA = [
+          {kata:"ambo",arti:"saya (halus/merendah)",catatan:"Pakai untuk Kato Mandaki; hindari 'den' atau 'awak'."},
+          {kata:"den",arti:"saya (akrab)",catatan:"Cocok untuk kawan sebaya (Mandata), bukan untuk Mamak."},
+          {kata:"awak",arti:"aku/kamu (akrab)",catatan:"Hanya untuk lawan bicara sebaya."},
+          {kata:"Mamak",arti:"paman; laki-laki yang dituakan dalam kaum",catatan:"Sapaan hormat untuk Kato Mandaki."},
+          {kata:"kamanakan",arti:"anak saudara perempuan; kemenakan",catatan:"Rujukan tanggung jawab Mamak."},
+          {kata:"basamo",arti:"bersama",catatan:"Menandakan kebersamaan Kato Mandata."},
+          {kata:"buliah",arti:"boleh",catatan:"Bentuk permisi yang halus."},
+          {kata:"rundiang",arti:"berunding/musyawarah",catatan:"Sering dipakai Kato Malereng."},
+          {kata:"tarimo kasih",arti:"terima kasih",catatan:"Budi bahaso yang diucapkan dengan merendah."},
+          {kata:"pareso",arti:"periksa/pertimbangkan",catatan:"Pasangannya raso dalam Raso jo Pareso."}
+        ];
+        const CONTENT = {
+          thanks:{ minang:"Tarimo kasih banyak yo {A}, ateh bantuannyo ka ambo.", id:"Terima kasih banyak ya {A}, atas bantuannya kepada saya." },
+          sorry:{ minang:"Ampun {A}, ambo mintak maaf ateh kasalahan ambo.", id:"Mohon maaf {A}, saya minta maaf atas kesalahan saya." },
+          reject:{ minang:"Wak ambo sapakat, {A}. Kok buliah kito rundiangkan dulu.", id:"Saya setuju, {A}. Kalau boleh kita rundingkan dulu." },
+          ask:{ minang:"Ampun {A}, buliah ambo batanyo saketek?", id:"Mohon {A}, bolehkah saya bertanya sedikit?" },
+          umum:{ minang:"Ampun {A}, ambo nio manyampaikan maksud ambo jo elok.", id:"Mohon {A}, saya ingin menyampaikan maksud saya dengan baik." }
+        };
+        const LAWAN_KATO = { "Mamak / Orang Tua":["Mandaki","Mak"], "Guru / Tetua":["Mandaki","Pak"], "Kawan Sebaya":["Mandata","kawan"], "Adik / Kemenakan":["Manurun","Adiak"], "Mintuo / Besan":["Malereng","Mak"] };
+        const SKENARIO = [
+          { id:"minta-maaf", label:"Minta maaf ke Mamak", target:"Mandaki", lawan:"Mamak / Orang Tua", situasi:"Kamu terlambat membantu Mamak", buka:"Ado apa kamanakan? Lama ambo tunggu.", baik:"Ampun Mak, ambo mintak maaf ateh keterlambatan ambo.", balas:"Indak apa-apa kamanakan, elok-eloklah di jalan." },
+          { id:"tolak-halus", label:"Menolak halus ke Mintuo", target:"Malereng", lawan:"Mintuo / Besan", situasi:"Mintuo mengajakmu ikut acara, tapi kamu tidak bisa", buka:"Kito ka pai ka acara, ikutlah yo.", baik:"Wak ambo sapakat, Mak. Kok buliah kito rundiangkan dulu.", balas:"Indak apa-apa, kito runduangkan lain kali." },
+          { id:"bantu-adik", label:"Membantu adik", target:"Manurun", lawan:"Adik / Kemenakan", situasi:"Adik kesulitan membawa book", buka:"Uda, ambo capek bawa buku ko.", baik:"Adiak, buliah Uda bantu?", balas:"Tarimo kasih Uda, ambo senang." }
+        ];
+        const norm=t=>t.toLowerCase().replace(/[^a-z ]/g,"");
+        const SAKU_KEY="katokito_saku_v1";
+        let saku=[]; try{saku=JSON.parse(localStorage.getItem(SAKU_KEY)||"[]")}catch(e){saku=[]}
+        const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+        const kkTone=(s,k,a)=>{ if(k==="Mandata") s=s.replace(/Ampun |Mohon /g,"").replace(/ambo/g,"awak").replace(/saya/g,"aku"); if(k==="Manurun") s=s.replace(/Ampun |Mohon /g,"").replace(/ambo/g,"uda").replace(/saya/g,"kakak"); return s.replace(/\{A\}/g,a).replace(/^./,c=>c.toUpperCase()) };
+        const kkKind=s=>/terima kasih|makasih|bantu/i.test(s)?"thanks":/maaf|salah|lambat/i.test(s)?"sorry":/tolak|indak bisa|ndak bisa|ada acara lain/i.test(s)?"reject":/izin|boleh|tanya|restu/i.test(s)?"ask":"umum";
+        const gloss=t=>{ let out=esc(t); KOSA.forEach(g=>{ const re=new RegExp("\\b"+g.kata.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","gi"); out=out.replace(re,m=>`<span class="gloss" title="${esc(g.arti)} ? ${esc(g.catatan)}">${m}</span>`) }); return out };
+        const qs=(s,r=document)=>r.querySelector(s), qsa=(s,r=document)=>[...r.querySelectorAll(s)];
+        function speak(t){ if(!("speechSynthesis" in window)){kkToast("Audio belum didukung browser ini");return} speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="id-ID"; u.rate=.9; speechSynthesis.speak(u) }
+        async function salin(t){ try{await navigator.clipboard.writeText(t);kkToast("Tersalin")}catch(e){kkToast("Blok teksnya lalu salin manual")} }
+        function simpan(teks,arti,kato,jenis="kalimat"){ if(saku.some(x=>x.teks===teks)){kkToast("Sudah ada di Saku Adat");return} saku=[{teks,arti,kato,jenis,waktu:Date.now()},...saku].slice(0,60); localStorage.setItem(SAKU_KEY,JSON.stringify(saku)); updateSaku(); kkToast("Disimpan ke Saku Adat") }
+        function updateSaku(){ qs("#sakuCount").textContent=saku.length; qs("#sakuList").innerHTML=saku.length?saku.map((x,i)=>`<div class="saku-item"><span class="badge">${esc(x.kato)}</span><b>${esc(x.teks)}</b><small>${esc(x.arti||"")}</small><button data-del="${i}">Hapus</button></div>`).join(""):'<p class="app-note">Belum ada simpanan.</p>'; const m=Object.fromEntries(KK_KATO.map(k=>[k,0])); saku.forEach(x=>{if(m[x.kato]!==undefined)m[x.kato]++}); const max=Math.max(5,...Object.values(m)); qs("#mastery").innerHTML=KK_KATO.map(k=>`<div class="barline"><span>${k}</span><span class="track"><span class="fill" style="width:${Math.round(m[k]/max*100)}%"></span></span><span>${m[k]}</span></div>`).join("") }
+        function kkToast(m){ const t=qs("#tz"); if(!t)return; t.textContent=m; t.classList.add("on"); clearTimeout(window.__kkTz); window.__kkTz=setTimeout(()=>t.classList.remove("on"),2200) }
+        function setTab(name){ qsa(".app-tabs button").forEach(b=>{const on=b.dataset.pane===name;b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false")}); qsa(".pane").forEach(p=>p.classList.toggle("on",p.id==="pane-"+name)) }
+        qsa(".app-tabs button").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.pane)));
+        qsa("#chips [data-chip]").forEach(b=>b.addEventListener("click",()=>{qs("#tanyoSituasi").value=b.dataset.chip; setTab("tanyo"); qs("#tanyoSituasi").focus()}));
+        qs("#tanyoForm").addEventListener("submit",e=>{ e.preventDefault(); const situasi=qs("#tanyoSituasi").value.trim(); if(!situasi)return; const [kato,a]=LAWAN_KATO[qs("#tanyoLawan").value]||LAWAN_KATO["Mamak / Orang Tua"]; const t=CONTENT[kkKind(situasi)], saluran=qs("#tanyoSaluran").value; const ringkas=kkTone(t.minang,kato,a), halus=kato==="Mandaki"?kkTone(t.minang,kato,a):kkTone(t.minang,"Mandaki",a); const pet=PETATAH.find(p=>p.kato===kato)||PETATAH[0]; const btn=qs("#tanyoSubmit"); btn.disabled=true; btn.textContent="Meracik..."; setTimeout(()=>{ qs("#tanyoResult").innerHTML=`<div class="res-card"><span class="badge">${kato==="Mandaki"?"Kato Mandaki":kato==="Mandata"?"Kato Mandata":kato==="Manurun"?"Kato Manurun":"Kato Malereng"}</span><h4>${gloss(saluran==="Chat WA"?ringkas:halus)}</h4><p>${esc(kkTone(t.id,kato,a))}</p><div class="act-row"><button data-copy="${esc(saluran==="Chat WA"?ringkas:halus)}">Salin</button><button data-say="${esc(saluran==="Chat WA"?ringkas:halus)}">Dengarkan</button><button data-save="${esc(saluran==="Chat WA"?ringkas:halus)}" data-arti="${esc(kkTone(t.id,kato,a))}" data-kato="${kato}">Simpan ke Saku Adat</button></div></div><div class="res-card"><span class="badge">Petatah kurasi</span><h4>${esc(pet.teks)}</h4><p>${esc(pet.makna||pet.tersirat)}</p></div>`; btn.disabled=false; btn.textContent="Carikan kalimat"; bindActions(qs("#tanyoResult")) },420) });
+        qs("#scenarios").innerHTML=SKENARIO.map((s,i)=>`<button type="button" data-sc="${i}">${esc(s.label)}</button>`).join("");
+        let sc=null,turns=0;
+        qsa("#scenarios button").forEach(b=>b.addEventListener("click",()=>{ sc=SKENARIO[+b.dataset.sc]; turns=0; qs("#chat").innerHTML=`<div class="turn karakter"><small>Pasangan latihan</small><p>${esc(sc.buka)}</p></div>`; qs("#evalResult").innerHTML=""; qs("#latihInput").focus() }));
+        async function kirim(teks){ if(!sc||!teks||turns>=3)return; turns++; qs("#latihInput").value=""; qs("#chat").innerHTML+=`<div class="turn"><small>Kamu</small><p>${esc(teks)}</p></div>`; const benar=norm(sc.baik), jaw=norm(teks); const kkCocok=Array.from(new Set(benar.split(" "))).filter(w=>jaw.includes(w)).length/Math.max(1,new Set(benar.split(" ")).size); const skor=Math.round(45+50*Math.min(1,kkCocok*1.25)); const benarKata=(sc.target==="Mandaki"&&/\bden\b|\bawak\b/i.test(teks))?["den","ambo"]:(sc.target==="Mandata"&&/\bambo\b/i.test(teks))?["ambo","awak"]:[]; const parts=benarKata.length?teks.split(new RegExp(`\\b(${benarKata[0]})\\b`,"i")).map((p,i)=>i%2?`<del>${esc(p)}</del><ins>${esc(benarKata[1])}</ins>`:esc(p)).join(""):esc(teks); qs("#evalResult").innerHTML=`<div class="res-card"><div class="score-wrap"><div class="ring" style="--v:${skor}"><span>${skor}</span></div><div class="bars"><div class="barline"><span>Etika Posisi</span><span class="track"><span class="fill" style="width:${Math.max(20,skor-10)}%"></span></span><span>${Math.max(20,skor-10)}</span></div><div class="barline"><span>Kehalusan Diksi</span><span class="track"><span class="fill" style="width:${skor}%"></span></span><span>${skor}</span></div><div class="barline"><span>Relevansi Filosofi</span><span class="track"><span class="fill" style="width:${Math.max(25,skor+5)}%"></span></span><span>${Math.max(25,skor+5)}</span></div></div></div><p><b>${esc(sc.target)} ? ${skor>=80?"Tepat":skor>=60?"Cukup Tepat":"Kurang Tepat"}</b></p><div class="diff">${parts}</div><p>${esc(sc.baik)}</p><div class="act-row"><button data-say="${esc(sc.baik)}">Dengarkan contoh</button><button data-save="${esc(sc.baik)}" data-arti="Contoh jawaban ${sc.target}" data-kato="${sc.target}">Simpan ke Saku Adat</button></div></div>`; bindActions(qs("#evalResult")); qs("#chat").innerHTML+=`<div class="turn karakter"><small>Pasangan latihan</small><p>${esc(sc.balas)}</p></div>`; if(turns<3)kkToast(`Giliran ${turns} dari 3`) }
+        qs("#latihKirim").addEventListener("click",()=>kirim(qs("#latihInput").value.trim())); qs("#latihInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();kirim(qs("#latihInput").value.trim())}});
+        const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null,sttTimer=null;
+        qs("#micBtn").addEventListener("click",()=>{ if(!SR){qs("#latihInput").focus();kkToast("STT tidak didukung; pakai input teks");return} if(rec){rec.stop();return} rec=new SR(); rec.lang="id-ID"; rec.interimResults=true; rec.onstart=()=>{qs("#micBtn").classList.add("mic-live2");qs("#micLabel").textContent="Mendengar..."; sttTimer=setTimeout(()=>{try{rec.stop()}catch(e){}; qs("#latihInput").focus(); qs("#latihInput").scrollIntoView({behavior:"smooth",block:"center"})},5000)}; rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript; qs("#latihInput").value=t; clearTimeout(sttTimer)}; rec.onend=()=>{qs("#micBtn").classList.remove("mic-live2");qs("#micLabel").textContent="Ucapkan";clearTimeout(sttTimer);rec=null}; rec.onerror=()=>{}; rec.start() });
+        qs("#bedahForm").addEventListener("submit",e=>{ e.preventDefault(); const teks=qs("#bedahInput").value.trim(); if(!teks)return; const p=PETATAH.find(x=>norm(x.teks).includes(norm(teks))||norm(teks).includes(norm(x.teks)))||null; const btn=qs("#bedahSubmit"); btn.disabled=true; btn.textContent="Membedah..."; setTimeout(()=>{ if(p){ qs("#bedahResult").innerHTML=`<div class="res-card"><span class="badge">Tervalidasi kurasi</span><h4>${esc(p.teks)}</h4><p><b>Arti harfiah:</b> ${esc(p.harfiah)}</p><p><b>Makna tersirat:</b> ${esc(p.tersirat)}</p><p><b>Nuansa:</b> ${esc(p.nuansa)}</p><div class="act-row"><button data-say="${esc(p.teks)}">Dengarkan</button><button data-save="${esc(p.teks)}" data-arti="${esc(p.tersirat)}" data-kato="${p.kato}">Simpan ke Saku Adat</button></div></div>` } else { qs("#bedahResult").innerHTML=`<div class="res-card"><span class="badge">Belum terkurasi</span><h4>${esc(teks)}</h4><p>Makna tersirat tidak ditebak karena belum ada di daftar kurasi. Tanyakan langsung ke Niniak Mamak atau LKAAM.</p></div>` } btn.disabled=false;btn.textContent="Bedah maknanya";bindActions(qs("#bedahResult")) },420) });
+        function bindActions(root){ qsa("[data-copy]",root).forEach(b=>b.onclick=()=>salin(b.dataset.copy)); qsa("[data-say]",root).forEach(b=>b.onclick=()=>speak(b.dataset.say)); qsa("[data-save]",root).forEach(b=>b.onclick=()=>simpan(b.dataset.save,b.dataset.arti,b.dataset.kato)) }
+        function openSaku(){qs("#sakuDrawer").classList.add("on")} function closeSaku(){qs("#sakuDrawer").classList.remove("on")}
+        qs("#openSaku").addEventListener("click",openSaku); qsa("[data-close-saku]").forEach(b=>b.addEventListener("click",closeSaku)); qs("#navSaku").addEventListener("click",e=>{e.preventDefault();openSaku()});
+        qs("#sakuList").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(b){saku.splice(+b.dataset.del,1);localStorage.setItem(SAKU_KEY,JSON.stringify(saku));updateSaku();kkToast("Dihapus")}});
+        updateSaku();
+
+    </script>
+
+</body>
+
+</html>
