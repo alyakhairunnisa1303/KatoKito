@@ -14,7 +14,7 @@ export const KATO_NAN_AMPEK: KatoRule[] = [
   {
     name: "Kato Mandaki",
     label: "Kato Mandaki",
-    kepada: "Kepada orang yang lebih tua/dituakan: orang tua, mamak, niniak mamak, guru, tetua.",
+    kepada: "Kepada orang yang lebih tua/dituakan: orang tua, mamak, nenek, niniak mamak, guru, tetua.",
     ciri: "Merendah, hormat, banyak permisi. Pakai 'ambo' untuk diri sendiri dan panggilan hormat (Mak/Mamak/Uda/Uni/Pak/Buk).",
     logat: "ambo, ampun, mohon, buliah, Mak/Mamak/Uda/Uni, tarimo kasih, saketek, yo, ndak/indak, maaf",
     contoh: [
@@ -429,7 +429,12 @@ export const KOSAKATA: Kosakata[] = [
   { kata: "Udi", arti: "Sial; malang", kelas: "kata sifat", catatan: "KBBI VI Daring (Kumparan); arti sumber dipertahankan.", cocokUntuk: "umum" },
   { kata: "Udu", arti: "Musuh", kelas: "kata benda", catatan: "KBBI VI Daring (Kumparan); arti sumber dipertahankan.", cocokUntuk: "umum" },
   { kata: "Uniang", arti: "Panggilan untuk kakak perempuan, digunakan khusus di daerah Pariaman.", kelas: "sapaan", catatan: "KBBI VI Daring (Kumparan); arti sumber dipertahankan.", cocokUntuk: ["Kato Mandaki", "Kato Mandata"] },
-  { kata: "Upik", arti: "Kata sapaan kepada anak perempuan.", kelas: "sapaan", catatan: "KBBI VI Daring (Kumparan); arti sumber dipertahankan.", cocokUntuk: ["Kato Manurun"] }
+  { kata: "Upik", arti: "Kata sapaan kepada anak perempuan.", kelas: "sapaan", catatan: "KBBI VI Daring (Kumparan); arti sumber dipertahankan.", cocokUntuk: ["Kato Manurun"] },
+  { kata: "Nenek", arti: "nenek; sapaan hormat untuk orang tua dalam keluarga", kelas: "sapaan", catatan: "Lawan bicara yang dituakan; pakai Kato Mandaki.", cocokUntuk: ["Kato Mandaki"] },
+  { kata: "mambali", arti: "membeli", kelas: "kata kerja", catatan: "Kata kerja Minang untuk 'membeli'; lebih natural daripada 'beli' dalam tutur hormat.", cocokUntuk: "umum" },
+  { kata: "dijua", arti: "dijual", kelas: "kata kerja", catatan: "Menunjukkan barang yang dijual oleh seseorang; dipakai dalam kurasi beli dari Nenek.", cocokUntuk: "umum" },
+  { kata: "baju", arti: "baju/pakaian", kelas: "kata benda", catatan: "Kata benda sehari-hari yang aman dipakai dalam tutur Minang.", cocokUntuk: "umum" },
+  { kata: "baa hargonyo", arti: "berapa harganya", kelas: "ungkapan", catatan: "Cara sopan menanyakan harga; cocok setelah menyampaikan maksud membeli.", cocokUntuk: ["Kato Mandaki", "Kato Mandata"] }
 ];
 
 export type MamakKunci = "terima-kasih" | "minta-maaf" | "minta-restu" | "menolak" | "padanan-gaul" | "umum";

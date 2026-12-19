@@ -11,7 +11,7 @@
     "Koreksi pengguna: abak=ayah, atok=atap, ijau=hijau"
   ],
   "kato_nan_ampek": [
-    {"nama":"Kato Mandaki","kepada":"Orang lebih tua/dituakan (orang tua, mamak, guru, tetua)","ciri":"Merendah, hormat, banyak permisi. Pakai 'ambo', sapaan hormat.","contoh":"Ampun Mamak, tarimo kasih banyak ateh patolongannyo. Ambo tarimo budi Mamak jo sanang hati."},
+    {"nama":"Kato Mandaki","kepada":"Orang lebih tua/dituakan (orang tua, mamak, nenek, guru, tetua)","ciri":"Merendah, hormat, banyak permisi. Pakai 'ambo', sapaan hormat.","contoh":"Ampun Mamak, tarimo kasih banyak ateh patolongannyo. Ambo tarimo budi Mamak jo sanang hati."},
     {"nama":"Kato Manurun","kepada":"Yang lebih muda (anak, kemenakan, adik)","ciri":"Lembut, membimbing, menyayangi. Bukan bentakan.","contoh":"Nak, cubo mangecek elok-elok jo Amak yo."},
     {"nama":"Kato Mandata","kepada":"Teman sebaya/kawan setara","ciri":"Akrab, luwes, setara, saling menghargai.","contoh":"Yoklah kito karajoan dulu tugas ko, sanak."},
     {"nama":"Kato Malereng","kepada":"Yang disegani (sumando-mintuo, besan, ipar, penghulu)","ciri":"Berkias, halus, menjaga malu; hindari menolak/menegur langsung.","contoh":"Mohon Amak, buliah kito rundingan dulu jo sanak-sanak?"}
@@ -209,7 +209,12 @@
     {"kata":"Udi","arti":"Sial; malang","catatan":"KBBI VI Daring (Kumparan); arti sumber dipertahankan."},
     {"kata":"Udu","arti":"Musuh","catatan":"KBBI VI Daring (Kumparan); arti sumber dipertahankan."},
     {"kata":"Uniang","arti":"Panggilan untuk kakak perempuan, digunakan khusus di daerah Pariaman.","catatan":"KBBI VI Daring (Kumparan); arti sumber dipertahankan."},
-    {"kata":"Upik","arti":"Kata sapaan kepada anak perempuan.","catatan":"KBBI VI Daring (Kumparan); arti sumber dipertahankan."}
+    {"kata":"Upik","arti":"Kata sapaan kepada anak perempuan.","catatan":"KBBI VI Daring (Kumparan); arti sumber dipertahankan."},
+    {"kata":"Nenek","arti":"nenek; sapaan hormat untuk orang tua dalam keluarga","catatan":"Lawan bicara yang dituakan; pakai Kato Mandaki."},
+    {"kata":"mambali","arti":"membeli","catatan":"Kata kerja Minang untuk 'membeli'; lebih natural daripada 'beli' dalam tutur hormat."},
+    {"kata":"dijua","arti":"dijual","catatan":"Menunjukkan barang yang dijual oleh seseorang; dipakai dalam kurasi beli dari Nenek."},
+    {"kata":"baju","arti":"baju/pakaian","catatan":"Kata benda sehari-hari yang aman dipakai dalam tutur Minang."},
+    {"kata":"baa hargonyo","arti":"berapa harganya","catatan":"Cara sopan menanyakan harga; cocok setelah menyampaikan maksud membeli."}
   ],
   "petatah_petitih": [
     {"teks":"Bajalan paliharo kaki, bakato paliharo lidah.","arti":"Berjalan peliharalah kaki, berbicara peliharalah lidah.","makna":"Berhati-hati dalam bertindak dan bertutur kata."},

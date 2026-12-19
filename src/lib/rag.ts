@@ -65,7 +65,7 @@ export function validPetatah(teks: string, context: string): string {
 
 export function guessKato(lawan: string): KatoType {
   const l = lawan.toLowerCase();
-  if (l.match(/mamak|ortu|orang tua|ayah|ibu|bapak|uni|uda|guru|tetua|niniak|penghulu|\bpak\b|\bbuk\b|\bmak\b/)) return "Kato Mandaki";
+  if (l.match(/mamak|ortu|orang tua|ayah|ibu|bapak|uni|uda|guru|tetua|nenek|andung|inyik|niniak|penghulu|\bpak\b|\bbuk\b|\bmak\b/)) return "Kato Mandaki";
   if (l.match(/adik|kemenakan|anak|keponakan/)) return "Kato Manurun";
   if (l.match(/sebaya|kawan|teman|sahabat|kolega/)) return "Kato Mandata";
   if (l.match(/mertua|mintuo|besan|sumando|ipar/)) return "Kato Malereng";
