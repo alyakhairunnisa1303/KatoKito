@@ -125,7 +125,8 @@ const TERJEMAHAN_DETAIL: Record<string, string> = {
   pulang: "pulang", keluar: "kalua", pergi: "pergi", rumah: "rumah",
   kuliah: "manuntuik ilimu", merantau: "marantau", kabar: "kabar",
   sehat: "sehat", kopi: "kopi", nasi: "nasi", baju: "baju",
-  air: "aia", uang: "pitih", buku: "buku", tugas: "tugas"
+  air: "aia", uang: "pitih", buku: "buku", tugas: "tugas",
+  sekolah: "sakolah", lagi: "lai"
 };
 
 function sapaanDari(target: KatoType, lawan: string) {
@@ -151,7 +152,7 @@ function diriDari(target: KatoType) {
   return "ambo";
 }
 
-const AKHIR_DETAIL = new Set(["ke", "ka", "di", "kepada", "untuk", "untuak", "dari", "pada", "dan", "dengan"]);
+const AKHIR_DETAIL = new Set(["ke", "ka", "di", "kepada", "untuk", "untuak", "dari", "pada", "dan", "dengan", "doh", "yo"]);
 
 function ambilDetail(s: string) {
   const tujuan = s.match(/(pulang|keluar|pergi|marantau|kuliah|belajar|masuk|main)\b/);
@@ -167,6 +168,12 @@ function ambilDetail(s: string) {
 
 function detailMinang(detail: string) {
   return detail.split(" ").map((w) => TERJEMAHAN_DETAIL[w] || w).join(" ");
+}
+
+const GAYA_BAKU: Record<string, string> = { aden: "ambo", indk: "indak", ndak: "indak", nggak: "indak", doh: "yo", lagi: "lai", sekolah: "sakolah" };
+
+function bakuDetail(detail: string) {
+  return detail.split(" ").map((w) => GAYA_BAKU[w] || w).join(" ");
 }
 
 function pilihTeks(k: Konteks, teks: Record<KatoType, KurasiTeks>) {
@@ -412,6 +419,47 @@ const INTEN_KURASI: { id: string; cocok: (s: string) => boolean; bentuk: (k: Kon
     })
   },
   {
+    id: "enggan",
+    cocok: (s) => /(indak|indk|ndak|tak)\s+(nio|mau)|tidak mau|enggan|maleh|malas/.test(s),
+    bentuk: (k) => {
+      const d = bakuDetail(k.detail) || "itu";
+      return pilihTeks(k, {
+        "Kato Mandaki": {
+          ringkas: `${k.sapaan}, ambo indak nio ${d} yo.`,
+          halus: `Ampun ${k.sapaan}, ambo indak nio ${d}. Buliah ambo rundiang dulu jo ${k.sapaan} tantang alasannyo?`,
+          artiRingkas: `${k.sapaan}, saya tidak mau ${d} ya.`,
+          artiHalus: `Mohon ${k.sapaan}, saya tidak mau ${d}. Boleh saya bicarakan dulu alasannya dengan ${k.sapaan}?`,
+          lakukan: ["Ganti 'aden' dengan 'ambo'.", "Pakai 'indak nio', bukan 'indk nio'."],
+          hindari: ["'aden/indk/doh' karena gaul", "langsung memutuskan tanpa rundiang", "nada membantah"]
+        },
+        "Kato Manurun": {
+          ringkas: `Nak, sanak indak nio ${d}? Cubo kabari ambo alasannyo yo.`,
+          halus: `Nak, ambo nio danga alasan sanak tantang ${d}. Cubo mangecek elok-elok yo.`,
+          artiRingkas: `Nak, kamu tidak mau ${d}? Kabari saya alasannya ya.`,
+          artiHalus: `Nak, saya ingin mendengar alasanmu tentang ${d}. Katakan dengan baik ya.`,
+          lakukan: ["Pakai 'Nak' dan 'sanak'.", "Minta alasan dengan lembut."],
+          hindari: ["membentak", "meremehkan", "menghakimi"]
+        },
+        "Kato Mandata": {
+          ringkas: `${k.sapaan}, awak indak nio ${d} yo. Kito rundiang dulu.`,
+          halus: `${k.sapaan}, awak indak nio ${d}. Yoklah kito bicarakan elok-elok dulu, sanak.`,
+          artiRingkas: `${k.sapaan}, saya tidak mau ${d} ya. Kita bicarakan dulu.`,
+          artiHalus: `${k.sapaan}, saya tidak mau ${d}. Yuk kita bicarakan baik-baik dulu, teman.`,
+          lakukan: ["Pakai 'awak' dan 'kito rundiang'.", "Diskusikan alasan tanpa menghakimi."],
+          hindari: ["memaksa", "menghina", "terlalu kasar"]
+        },
+        "Kato Malereng": {
+          ringkas: `Amak, wak ambo indak nio ${d}.`,
+          halus: `Amak, wak ambo indak nio ${d}. Buliah kito rundiang dulu jo caro nan elok?`,
+          artiRingkas: `Pak, saya tidak mau ${d}.`,
+          artiHalus: `Pak, saya tidak mau ${d}. Boleh kita bicarakan dulu dengan cara yang baik?`,
+          lakukan: ["Pakai 'wak ambo' dan 'rundiang'.", "Jaga perasaan lawan bicara."],
+          hindari: ["terang-terangan", "blak-blakan", "menyudutkan"]
+        }
+      });
+    }
+  },
+  {
     id: "menolak",
     cocok: (s) => /(menolak|tolak|ndak bisa|tidak bisa|alun bisa)/.test(s),
     bentuk: (k) => pilihTeks(k, {
@@ -493,6 +541,7 @@ const LAWAN_SITUASI: { pola: RegExp; nama: string }[] = [
   { pola: /kakek|datuk/, nama: "Kakek" },
   { pola: /nenek/, nama: "Nenek" },
   { pola: /mamak/, nama: "Mamak" },
+  { pola: /\bmak\b/, nama: "Mamak" },
   { pola: /ibu|emak|amak/, nama: "Ibu" },
   { pola: /bapak|apak|ayah/, nama: "Bapak" },
   { pola: /mertua|mintuo/, nama: "Mintuo" },
