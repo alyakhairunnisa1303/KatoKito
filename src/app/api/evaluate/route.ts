@@ -41,6 +41,16 @@ function mamakEvaluasi(body: Req): Evaluation {
   const diff: DiffItem[] = [];
   let penalti = 0;
 
+  const kataKasar = ["oi", "woi", "woy", "we", "bro"].filter(has);
+  if (kataKasar.length > 0) {
+    kataKasar.forEach((kata) => {
+      diff.push({ kata_salah: kata, saran_benar: "Ampun Mamak", alasan: `'${kata}' terlalu akrab/kasar; gunakan sapaan hormat 'Ampun Mamak'.` });
+    });
+    penalti += 35 + (kataKasar.length - 1) * 10;
+    if (!has("ampun") && !has("mohon")) penalti += 12;
+    if (!has("ambo")) penalti += 12;
+  }
+
   if (has("den") || has("aden")) {
     diff.push({ kata_salah: has("den") ? "den" : "aden", saran_benar: "ambo", alasan: "Gunakan 'ambo' untuk merendah diri saat Kato Mandaki." });
     penalti += 18;
@@ -70,7 +80,7 @@ function mamakEvaluasi(body: Req): Evaluation {
 
   const skor = clamp(94 - penalti);
   const status = skor >= 80 ? "Tepat" : skor >= 60 ? "Cukup Tepat" : "Kurang Tepat";
-  const katoSalah = diff.some((d) => ["den", "aden", "awak", "waang", "kau", "lu"].includes(d.kata_salah));
+  const katoSalah = diff.some((d) => ["den", "aden", "awak", "waang", "kau", "lu", "oi", "woi", "woy", "we", "bro"].includes(d.kata_salah));
   const terdeteksi = katoSalah ? "Kato Mandata" : "Kato Mandaki";
   const p = getPetatahById(t.petatahId);
   const breakdown: Breakdown = {
@@ -104,12 +114,12 @@ function heuristik(body: Req): Evaluation {
   const toks = new Set(n.split(" "));
   const has = (w: string) => (w.includes(" ") ? n.includes(w) : toks.has(w));
   const sopan = ["ampun","maaf","mohon","buliah","tarimo","kasih","tolong","yo","sanak","mak","mamak","uda","uni","apak","ambo","wak","rundiang","badao","elok","saketek","restu","maharok","insyaallah","mintuo","pak","buk"];
-  const kasar = ["waang","kau","lu","bego","goblok","bodoh","sial","anjing","babi","bacot","sombong","terserah","woy"];
+  const kasar = ["waang","kau","lu","oi","woi","woy","we","bro","bego","goblok","bodoh","sial","anjing","babi","bacot","sombong","terserah"];
   const nSopan = sopan.filter(has).length;
   const nKasar = kasar.filter(has).length;
 
   let terdeteksi = target;
-  if ((has("waang") || has("kau") || has("lu")) && (target === "Kato Mandaki" || target === "Kato Malereng")) terdeteksi = "Kato Mandata";
+  if ((has("waang") || has("kau") || has("lu") || has("oi") || has("woi") || has("woy") || has("we") || has("bro")) && (target === "Kato Mandaki" || target === "Kato Malereng")) terdeteksi = "Kato Mandata";
   if ((has("aden") || has("den")) && (target === "Kato Mandaki" || target === "Kato Malereng")) terdeteksi = "Kato Mandata";
 
   let skor = 68 + nSopan * 5 - nKasar * 15;
@@ -129,7 +139,11 @@ function heuristik(body: Req): Evaluation {
     aden: ["ambo", "Gunakan 'ambo' saat merendah ke orang tua/mamak (Kato Mandaki)."],
     den: ["ambo", "Gunakan 'ambo' sebagai bentuk merendah diri."],
     lu: ["awak/sanak", "Kata ini kasar/tidak sesuai adat Minang."],
-    woy: ["(sapaan hormat)", "Panggilan kasar; gunakan sapaan yang sopan."]
+    oi: ["Ampun/sapaan hormat", "Panggilan 'oi' terlalu akrab dan terasa kasar untuk yang dituakan."],
+    woi: ["Ampun/sapaan hormat", "Panggilan 'woi' terlalu akrab dan terasa kasar untuk yang dituakan."],
+    woy: ["Ampun/sapaan hormat", "Panggilan kasar; gunakan sapaan yang sopan."],
+    we: ["Ampun/sapaan hormat", "Panggilan gaul/kasar; gunakan sapaan hormat."],
+    bro: ["sanak/Mamak", "Panggilan gaul; sesuaikan dengan posisi lawan bicara."]
   };
   for (const [salah, [benar, alasan]] of Object.entries(map)) {
     if (has(salah) && diff.length < 4) diff.push({ kata_salah: salah, saran_benar: benar, alasan });

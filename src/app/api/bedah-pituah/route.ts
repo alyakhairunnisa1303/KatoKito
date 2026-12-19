@@ -21,7 +21,7 @@ const normKata = (s: string) => normalize(s).replace(/[^a-z0-9\s]/g, "").replace
 
 function kataInti(s: string) {
   const stop = new Set(["di", "dek", "jo", "ka", "ko", "nan", "si", "ba", "yang", "dan", "dari", "lah", "se", "saketek", "ateh", "untuak", "bia", "supayo", "indak", "ndak"]);
-  return new Set(normKata(s).split(" ").filter((k) => k.length > 2 && !stop.has(k)).map((k) => k.replace(/(an|nyo|lah)$/, "")));
+  return new Set(normKata(s).split(" ").map((k) => k.replace(/(an|nyo|lah)$/, "")).filter((k) => k.length > 2 && !stop.has(k)));
 }
 
 function mirip(a: string, b: string) {
