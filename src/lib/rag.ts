@@ -45,6 +45,75 @@ export async function callGeminiJSON(system: string, prompt: string): Promise<un
   }
 }
 
+export type GroundingError = "missing_key" | "limit" | "model" | "api" | "network";
+export type GroundedJSON = {
+  value: unknown | null;
+  sources: string[];
+  searchQueries: string[];
+  error?: GroundingError;
+};
+
+/** Enables Gemini's Google Search tool and returns citations attached to model output. */
+export async function callGeminiJSONWithSearch(system: string, prompt: string): Promise<GroundedJSON> {
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const empty = (error: GroundingError): GroundedJSON => ({ value: null, sources: [], searchQueries: [], error });
+  if (!apiKey) return empty("missing_key");
+  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey, "Api-Revision": "2026-05-20" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model,
+        system_instruction: system,
+        input: prompt,
+        tools: [{ type: "google_search" }],
+        generation_config: { max_output_tokens: 1400 }
+      })
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null) as { error?: { status?: string } } | null;
+      const status = body?.error?.status || "";
+      const error: GroundingError = response.status === 429 ? "limit" : response.status === 404 ? "model" : response.status === 401 || response.status === 403 ? "api" : "api";
+      console.warn("Gemini Search grounding unavailable", response.status, status);
+      return empty(error);
+    }
+
+    const data = await response.json();
+    const steps = data?.interaction?.steps || data?.steps || [];
+    const sources: string[] = [];
+    for (const step of steps) {
+      if (step?.type !== "model_output") continue;
+      for (const block of step.content || []) {
+        if (block?.type !== "text") continue;
+        for (const annotation of block.annotations || []) {
+          if (annotation?.type !== "url_citation") continue;
+          const citation = annotation.url_citation || annotation;
+          const url = typeof citation.url === "string" ? citation.url : "";
+          if (!url.startsWith("https://")) continue;
+          const title = typeof citation.title === "string" && citation.title.trim() ? citation.title.trim() : url;
+          sources.push(`${title} | ${url}`);
+        }
+      }
+    }
+    const searchQueries = steps
+      .filter((step: { type?: string }) => step?.type === "google_search_call")
+      .flatMap((step: { arguments?: { queries?: string[] } }) => step.arguments?.queries || []);
+    return {
+      value: extractJson(interactionText(data)),
+      sources: [...new Set(sources)].slice(0, 6),
+      searchQueries: [...new Set<string>(searchQueries)].slice(0, 5)
+    };
+  } catch {
+    return empty("network");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function interactionText(data: any): string {
   if (typeof data?.interaction?.output_text === "string") return data.interaction.output_text;
   if (typeof data?.output_text === "string") return data.output_text;

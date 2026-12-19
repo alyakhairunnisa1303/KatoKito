@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, RAG_CONTEXT, normalize, PETATAH_PETITIH, PETATAH_PEMULA } from "@/lib/rag";
+import { callGeminiJSON, callGeminiJSONWithSearch, RAG_CONTEXT, normalize, PETATAH_PETITIH, PETATAH_PEMULA } from "@/lib/rag";
 import { deescalationReply, detectAbusiveLanguage, SUMBER_BAHASA_KASAR } from "@/lib/speech-safety";
 
 export const runtime = "nodejs";
@@ -75,6 +75,15 @@ function canonical(teks: string, konteks?: string): BedahOut | null {
   };
 }
 
+function catatanPencarian(error?: string) {
+  if (error === "missing_key") return "Pencarian AI belum aktif karena GEMINI_API_KEY belum tersedia. Makna tetap tidak ditebak.";
+  if (error === "limit") return "Pencarian Gemini ditolak oleh batas kuota atau billing. Makna tetap tidak ditebak.";
+  if (error === "model") return "Model Gemini tidak tersedia atau tidak mendukung permintaan pencarian. Makna tetap tidak ditebak.";
+  if (error === "network") return "Pencarian Gemini gagal tersambung. Makna tetap tidak ditebak.";
+  if (error) return "Pencarian Gemini gagal. Makna tetap tidak ditebak.";
+  return "Pencarian web tidak menghasilkan rujukan yang dapat dikutip. Makna tetap tidak ditebak.";
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Req;
@@ -115,17 +124,43 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(tetapan);
     }
 
+    const system = `Kamu membantu pelajar memahami ungkapan Minangkabau yang belum ditemukan di kurasi lokal. Gunakan alat Google Search untuk mencari sumber yang secara langsung membahas ungkapan yang sama atau variasi ejaannya. Utamakan kamus, publikasi pemerintah/universitas, karya adat yang dapat diperiksa, atau sumber budaya dengan penulis dan rujukan jelas. Jangan menyimpulkan makna adat hanya dari terjemahan kata per kata atau kemiripan bunyi. Jika sumber tidak cukup, nyatakan belum dapat dipastikan. Bedakan arti harfiah dari makna kiasan, jelaskan variasi/konteks bila sumber menyebutkannya, dan jangan mengarang asal-usul. Keluarkan JSON valid dengan field arti_harfiah, makna_tersirat, nuansa, penjelasan_makna, makna_kiasan, nuansa_positif, nuansa_perlu_diperhatikan, contoh_penggunaan, dan saran_respons. Data kurasi lokal untuk pembanding:\n${RAG_CONTEXT}`;
+    const prompt = `Cari ungkapan Minangkabau berikut secara persis dan variasi ejaannya: "${body.teks.trim().slice(0, 300)}".
+Konteks saat didengar: ${konteks || "tidak diberikan"}.
+
+Berikan penjelasan sederhana untuk pelajar. Jangan gunakan sumber yang hanya memuat susunan kata serupa jika tidak menerangkan ungkapan ini. Contoh penggunaan harus diberi label ilustratif. Jika sumber berbeda pendapat, jelaskan perbedaannya dan jangan memilih satu arti sebagai fakta pasti.`;
+    const grounded = await callGeminiJSONWithSearch(system, prompt);
+    const found = grounded.value as Partial<BedahOut> | null;
+    if (grounded.sources.length && found && typeof found.arti_harfiah === "string" && typeof found.makna_tersirat === "string") {
+      return NextResponse.json({
+        ungkapan_asli: body.teks,
+        arti_harfiah: found.arti_harfiah,
+        makna_tersirat: found.makna_tersirat,
+        nuansa: typeof found.nuansa === "string" ? found.nuansa : "Penjelasan sementara dari sumber web",
+        saran_respons: typeof found.saran_respons === "string" ? found.saran_respons : "Tarimo kasih ateh pituahnyo. Buliah dijalehkan lai konteksnyo?",
+        sumber: "Gemini + Google Search; hasil web belum ditinjau kurator atau penutur",
+        rujukan: grounded.sources,
+        status_kurasi: "ditemukan melalui pencarian web · belum tervalidasi",
+        penjelasan_makna: `${typeof found.penjelasan_makna === "string" ? found.penjelasan_makna : found.makna_tersirat} Penjelasan ini dirangkum AI dari sumber yang ditautkan dan belum disahkan penutur Minang.`,
+        makna_kiasan: Array.isArray(found.makna_kiasan) ? found.makna_kiasan.filter((item): item is string => typeof item === "string").slice(0, 4) : undefined,
+        nuansa_positif: typeof found.nuansa_positif === "string" ? found.nuansa_positif : undefined,
+        nuansa_perlu_diperhatikan: typeof found.nuansa_perlu_diperhatikan === "string" ? found.nuansa_perlu_diperhatikan : undefined,
+        contoh_penggunaan: Array.isArray(found.contoh_penggunaan) ? found.contoh_penggunaan.filter((item): item is string => typeof item === "string").slice(0, 3) : undefined,
+        konteks_pengguna: konteks
+      } satisfies BedahOut);
+    }
+
     return NextResponse.json({
       ungkapan_asli: body.teks,
       arti_harfiah: "Belum dapat dipastikan dari rujukan lokal yang tersedia.",
       makna_tersirat: "Ungkapan ini belum cocok dengan petatah-petitih yang ada di kurasi, jadi maknanya tidak ditebak.",
       nuansa: "Belum terverifikasi",
       saran_respons: "Maaf, ambo alun paham maksud kato tu. Buliah dijalehkan saketek?",
-      sumber: "Kurasi lokal: ungkapan belum ditemukan; tanpa pencarian web",
+      sumber: "Fallback lokal: ungkapan belum ditemukan; pencarian web tidak memberi jawaban bersumber",
       rujukan: [],
       status_kurasi: "belum ditemukan; tidak ditafsirkan",
       konteks_pengguna: konteks,
-      penjelasan_makna: "Ungkapan ini belum ditemukan dalam data kurasi lokal. Sistem tidak memakai pencarian web atau menebak makna dari pengetahuan model saja. Tambahkan rujukan terbuka yang dapat diperiksa atau tunggu sampai ungkapan ini masuk kurasi."
+      penjelasan_makna: `Ungkapan ini belum ditemukan dalam data kurasi lokal. ${catatanPencarian(grounded.error)} Minta penutur atau kurator memeriksa ungkapan dan rujukannya sebelum maknanya dimasukkan ke kurasi.`
     });
   } catch {
     return NextResponse.json({ error: "Gagal membedah" }, { status: 500 });
