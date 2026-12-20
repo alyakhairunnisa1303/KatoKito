@@ -114,15 +114,29 @@ export async function callGeminiJSONWithSearch(system: string, prompt: string): 
   }
 }
 
-function interactionText(data: any): string {
+interface InteractionStep {
+  type?: string;
+  content?: Array<{ type?: string; text?: string }>;
+}
+
+interface InteractionResponse {
+  output_text?: string;
+  steps?: InteractionStep[];
+  interaction?: {
+    output_text?: string;
+    steps?: InteractionStep[];
+  };
+}
+
+function interactionText(data: InteractionResponse | null | undefined): string {
   if (typeof data?.interaction?.output_text === "string") return data.interaction.output_text;
   if (typeof data?.output_text === "string") return data.output_text;
   const steps = data?.interaction?.steps || data?.steps || [];
   return steps
-    .filter((step: { type?: string }) => step.type === "model_output")
-    .flatMap((step: { content?: Array<{ type?: string; text?: string }> }) => step.content || [])
-    .filter((block: { type?: string }) => block.type === "text")
-    .map((block: { text?: string }) => block.text || "")
+    .filter((step) => step.type === "model_output")
+    .flatMap((step) => step.content || [])
+    .filter((block) => block.type === "text")
+    .map((block) => block.text || "")
     .join("\n");
 }
 

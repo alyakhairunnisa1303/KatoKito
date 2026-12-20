@@ -562,6 +562,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const movingElements = [companion, element].filter((item): item is HTMLElement => Boolean(item));
     resultOrigins = movingElements.map((item) => ({ element: item, parent: item.parentNode || panes, nextSibling: item.nextSibling }));
     const title = mode === "tanyo" ? "Hasil Tanyo Momen" : mode === "latihan" ? "Hasil Latihan" : "Hasil Bedah Pituah";
+    resultPage.dataset.mode = mode;
     resultPage.innerHTML = `<div class="feature-result-inner"><button type="button" class="result-back" data-result-back>← Kembali ke input</button><p class="mk"><span>${escapeHtml(title)}</span></p><div class="feature-result-content" id="feature-result-content" aria-live="polite"></div></div>`;
     resultPage.querySelector<HTMLButtonElement>("[data-result-back]")?.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -571,6 +572,39 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     resultPage.hidden = false;
     panes.hidden = true;
     resultPage.focus({ preventScroll: true });
+  };
+  const focusFeatureInput = (name: string) => {
+    const target = name === "latihan"
+      ? (optional<HTMLElement>("#latihInput") || optional<HTMLElement>("#roleplayChoices button"))
+      : name === "bedah"
+        ? optional<HTMLElement>("#bedahInput")
+        : optional<HTMLElement>("#tanyoSituasi");
+    target?.focus({ preventScroll: true });
+  };
+  const FEATURE_LABELS: Record<string, { title: string; subtitle: string }> = {
+    tanyo: { title: "Tanyo Momen", subtitle: "Susun kalimat sopan sesuai Kato Nan Ampek" },
+    latihan: { title: "Latihan / Roleplay", subtitle: "Uji tutur & evaluasi Raso jo Pareso" },
+    bedah: { title: "Bedah Pituah", subtitle: "Urai makna kiasan dari kurasi adat" }
+  };
+  let featureBar = optional<HTMLElement>("#kkFeatureBar");
+  if (!featureBar && appSection) {
+    const appShell = appSection.querySelector<HTMLElement>(".wrap") || appSection;
+    featureBar = document.createElement("div");
+    featureBar.id = "kkFeatureBar";
+    featureBar.className = "kk-feature-bar";
+    featureBar.hidden = true;
+    featureBar.innerHTML = `<button type="button" class="kk-feature-back" id="kkFeatureBack">← Kembali ke Beranda</button>
+      <div class="kk-feature-meta"><b id="kkFeatureTitle">Tanyo Momen</b><span id="kkFeatureSub"></span></div>`;
+    appShell.prepend(featureBar);
+    featureBar.querySelector<HTMLButtonElement>("#kkFeatureBack")?.addEventListener("click", () => {
+      exitFeaturePage();
+    }, { signal });
+  }
+  const exitFeaturePage = () => {
+    restoreResultPage();
+    document.body.classList.remove("kk-feature-mode");
+    if (featureBar) featureBar.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const setTab = (name: string) => {
     restoreResultPage();
@@ -587,11 +621,24 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     root.querySelectorAll<HTMLElement>(".pane").forEach((pane) => {
       pane.classList.toggle("on", pane.id === `pane-${name}`);
     });
+    const info = FEATURE_LABELS[name] || FEATURE_LABELS.tanyo;
+    const titleEl = optional<HTMLElement>("#kkFeatureTitle");
+    const subEl = optional<HTMLElement>("#kkFeatureSub");
+    if (titleEl) titleEl.textContent = info.title;
+    if (subEl) subEl.textContent = info.subtitle;
   };
   const openAppTab = (name: string) => {
     setTab(name);
-    appSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.body.classList.add("kk-feature-mode");
+    if (featureBar) featureBar.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.setTimeout(() => focusFeatureInput(name), 260);
   };
+  optional<HTMLAnchorElement>(".hd .lg")?.addEventListener("click", (event) => {
+    if (!document.body.classList.contains("kk-feature-mode")) return;
+    event.preventDefault();
+    exitFeaturePage();
+  }, { signal });
   const revealResult = (element: HTMLElement, mode: ProcessMode, companion?: HTMLElement) => {
     element.setAttribute("aria-live", "polite");
     element.setAttribute("aria-atomic", "true");
@@ -903,36 +950,101 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       const pattern = new RegExp(`\\b(${escapeRegExp(escapeHtml(item.kata_salah))})\\b`, "gi");
       highlighted = highlighted.replace(pattern, `<del>$1</del><ins>${escapeHtml(item.saran_benar)}</ins>`);
     });
-    const metrics = result.breakdown_skor ? [
+    const metrics: [string, number][] = result.breakdown_skor ? [
       ["Etika Posisi", result.breakdown_skor.etika_posisi],
       ["Kehalusan Diksi", result.breakdown_skor.kehalusan_diksi],
       ["Relevansi Filosofi", result.breakdown_skor.relevansi_filosofi]
     ] : [];
     const alt = result.saran_kalimat_minang || (result as Evaluation & { kalimat_alternatif?: string }).kalimat_alternatif || "";
     const saveState = alt && isSaved(alt);
-    output.innerHTML = `<div class="res-card">
-      ${result.is_teguran_tutur ? `<div class="res-card"><span class="badge">Teguran langsung · tanpa skor</span><p>Kalimat ini mengandung makian yang ditujukan kepada lawan bicara.</p></div>` : `<div class="score-wrap">
-        <div class="ring" style="--v:${result.skor_total ?? 0}"><span>${result.skor_total ?? 0}</span></div>
-        <div class="bars">${metrics.map(([label, score]) => `<div class="barline">
-          <span>${label}</span><span class="track"><span class="fill" style="width:${score}%"></span></span><span>${score}</span>
-        </div>`).join("")}</div>
-      </div>`}
-      <p><b>${escapeHtml(result.status_etika || "Hasil evaluasi")} · Target ${escapeHtml(result.target_kato)}</b></p>
-      ${result.is_teguran_tutur ? "" : `<p class="app-note score-explainer">Skor adalah panduan latihan dari aturan aplikasi, bukan penilaian adat yang baku. Perhatikan alasan dan koreksinya; hasil dapat berbeda menurut ragam dan konteks.</p>`}
-      ${result.pelajaran_tutur ? `<div class="res-card"><span class="badge">Teguran &amp; pelajaran tutur</span><p>${escapeHtml(result.pelajaran_tutur)}</p></div>` : ""}
-      <div class="diff">${highlighted}</div>
-      ${result.diff_checker.map((item) => `<p><del>${escapeHtml(item.kata_salah)}</del> → <ins>${escapeHtml(item.saran_benar)}</ins>: ${escapeHtml(item.alasan)}</p>`).join("")}
-      <p><b>Versi penyampaian yang lebih baik (maksud tetap sama):</b> ${escapeHtml(alt)}</p>
-      ${result.catatan ? `<p class="app-note">${escapeHtml(result.catatan)}</p>` : ""}
-      <div class="act-row">
-        <button type="button" class="btn" data-latih-action="perbaiki">Coba perbaiki</button>
-        <button type="button" class="btn ghost" data-latih-action="contoh">Lihat contoh</button>
-        <button type="button" data-say="${escapeHtml(alt)}">Dengarkan contoh</button>
-        <button type="button" data-latih-action="simpan-saran" data-save-text="${escapeHtml(alt)}" data-save-arti="Saran kalimat dari evaluator" data-save-kato="${escapeHtml(result.target_kato)}"${saveState ? ' class="is-done" disabled' : ""}>${saveState ? "Tersimpan ✓" : "Simpan saran"}</button>
-      </div>
-      ${renderProvenance(result.sumber)}
-      ${result.rujukan?.length ? `<details class="app-note"><summary>Lihat sumber rujukan</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
+    const totalScore = result.skor_total ?? 0;
+    const scoreTone = totalScore >= 80 ? "is-high" : totalScore >= 60 ? "is-mid" : "is-low";
+    const scoreLabel = (value: number) =>
+      value >= 85 ? "Sangat Baik"
+      : value >= 75 ? "Baik"
+      : value >= 60 ? "Cukup Baik"
+      : value >= 45 ? "Cukup"
+      : "Perlu Diperhalus";
+
+    output.innerHTML = `<div class="kk-eval-wrap">
+      <section class="res-card kk-eval-hero" style="--stagger:0">
+        ${result.is_teguran_tutur ? `<div class="kk-eval-warning">
+          <span class="badge">Teguran langsung · tanpa skor</span>
+          <p>Kalimat ini mengandung makian atau ungkapan kasar yang ditujukan kepada lawan bicara.</p>
+        </div>` : `<div class="kk-eval-score-grid">
+          <div class="ring ${scoreTone}" style="--v:${totalScore}"><span>${scoreLabel(totalScore)}</span></div>
+          <div class="kk-eval-summary">
+            <div class="kk-eval-badges">
+              <span class="badge">${escapeHtml(result.status_etika || "Hasil evaluasi")}</span>
+              <span class="kk-tanyo-tag">Target: ${escapeHtml(result.target_kato)}</span>
+              ${result.sumber ? `<span class="kk-tanyo-tag is-source">${escapeHtml(result.sumber.includes("gemini") ? "Gemini + Kurasi" : "Kurasi Lokal")}</span>` : ""}
+            </div>
+            <div class="bars kk-eval-bars">${metrics.map(([label, score]) => `<div class="barline">
+              <span>${label}</span><span class="track"><span class="fill" style="width:${score}%"></span></span><span class="kk-bar-qual">${scoreLabel(score)}</span>
+            </div>`).join("")}</div>
+          </div>
+        </div>
+        <p class="app-note score-explainer">Penilaian ini adalah panduan latihan dari aturan aplikasi, bukan penilaian adat yang baku. Perhatikan alasan dan koreksinya; hasil dapat berbeda menurut ragam dan konteks.</p>`}
+        ${result.pelajaran_tutur ? `<div class="kk-eval-lesson"><span class="badge">Teguran &amp; pelajaran tutur</span><p>${escapeHtml(result.pelajaran_tutur)}</p></div>` : ""}
+      </section>
+
+      <section class="res-card kk-eval-diff" style="--stagger:1">
+        <div class="kk-eval-diff-head">
+          <div>
+            <span class="badge">Pareso Kata · Diff Checker</span>
+            <h5>${result.diff_checker.length ? `${result.diff_checker.length} koreksi diksi ditemukan` : "Tidak ada kata yang perlu dikoreksi"}</h5>
+          </div>
+          <div class="kk-tanyo-tabs" role="tablist" aria-label="Mode tampilan koreksi">
+            <button type="button" class="is-active" data-diff-mode="highlight" role="tab" aria-selected="true">Sorotan</button>
+            <button type="button" data-diff-mode="compare" role="tab" aria-selected="false">Bandingkan</button>
+            <button type="button" data-diff-mode="original" role="tab" aria-selected="false">Asli</button>
+          </div>
+        </div>
+        <div class="diff kk-diff-panel" data-diff-panel="highlight">${highlighted}</div>
+        <div class="kk-diff-compare" data-diff-panel="compare" hidden>
+          <div class="kk-diff-col"><span>Kalimat kamu</span><p>${escapeHtml(text)}</p></div>
+          <div class="kk-diff-col is-better"><span>Saran lebih halus</span><p>${escapeHtml(alt || text)}</p></div>
+        </div>
+        <div class="diff kk-diff-panel" data-diff-panel="original" hidden>${escapeHtml(text)}</div>
+        ${result.diff_checker.length ? `<div class="kk-diff-list">
+          ${result.diff_checker.map((item) => `<div class="kk-diff-item">
+            <div class="kk-diff-pair"><del>${escapeHtml(item.kata_salah)}</del><span aria-hidden="true">→</span><ins>${escapeHtml(item.saran_benar)}</ins></div>
+            <p>${escapeHtml(item.alasan)}</p>
+          </div>`).join("")}
+        </div>` : `<p class="kk-eval-clean">✓ Pilihan kata pada kalimatmu sudah selaras dengan ${escapeHtml(result.target_kato)}.</p>`}
+      </section>
+
+      <section class="res-card kk-eval-alt" style="--stagger:2">
+        <span class="badge">Rekomendasi Penyampaian</span>
+        <h4 class="kk-eval-alt-text">${escapeHtml(alt)}</h4>
+        ${result.catatan ? `<p class="app-note">${escapeHtml(result.catatan)}</p>` : ""}
+        <div class="act-row">
+          <button type="button" class="btn" data-latih-action="perbaiki">Coba perbaiki</button>
+          <button type="button" class="btn ghost" data-latih-action="pakai-saran" data-saran="${escapeHtml(alt)}">Pakai saran ini</button>
+          <button type="button" class="btn ghost" data-latih-action="contoh">Lihat contoh</button>
+          <button type="button" data-copy="${escapeHtml(alt)}">Salin</button>
+          <button type="button" data-say="${escapeHtml(alt)}">Dengarkan</button>
+          <button type="button" data-latih-action="simpan-saran" data-save-text="${escapeHtml(alt)}" data-save-arti="Saran kalimat dari evaluator" data-save-kato="${escapeHtml(result.target_kato)}"${saveState ? ' class="is-done" disabled' : ""}>${saveState ? "Tersimpan ✓" : "Simpan saran"}</button>
+        </div>
+        ${renderProvenance(result.sumber)}
+        ${result.rujukan?.length ? `<details class="app-note kk-tanyo-sources"><summary>Lihat sumber rujukan (${result.rujukan.length})</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
+      </section>
     </div>`;
+
+    output.querySelectorAll<HTMLButtonElement>("[data-diff-mode]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const mode = tab.dataset.diffMode || "highlight";
+        output.querySelectorAll<HTMLButtonElement>("[data-diff-mode]").forEach((btn) => {
+          const active = btn === tab;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-selected", String(active));
+        });
+        output.querySelectorAll<HTMLElement>("[data-diff-panel]").forEach((panel) => {
+          panel.hidden = panel.dataset.diffPanel !== mode;
+        });
+      });
+    });
+
     revealResult(output, "latihan", select<HTMLElement>("#chat"));
   };
 
@@ -1066,7 +1178,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const preview = select<HTMLElement>("#pk");
     preview.style.transform = `translate3d(${pointerX + 30}px,${pointerY - 160}px,0)`;
   }, { signal });
-  katoList.querySelectorAll<HTMLElement>(".row").forEach((row) => {
+  katoList.querySelectorAll<HTMLAnchorElement>(".row").forEach((row) => {
     row.addEventListener("pointerenter", () => {
       const index = Number(row.dataset.i);
       const preview = select<HTMLElement>("#pk");
@@ -1074,6 +1186,15 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       preview.querySelectorAll("svg").forEach((svg, svgIndex) => svg.classList.toggle("on", svgIndex === index));
     }, { signal });
     row.addEventListener("pointerleave", () => select<HTMLElement>("#pk").classList.remove("on"), { signal });
+    row.addEventListener("click", (event) => {
+      event.preventDefault();
+      const index = Number(row.dataset.i ?? 0);
+      const kato = KATO_RULES[index]?.name;
+      openAppTab("latihan");
+      if (kato) {
+        root.querySelector<HTMLButtonElement>(`#roleplayChoices [data-roleplay-kato="${kato}"]`)?.click();
+      }
+    }, { signal });
   });
 
   const deck = select<HTMLElement>("#dk");
@@ -1194,13 +1315,26 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const post = t.closest<HTMLButtonElement>("[data-latih-action]")?.dataset.latihAction;
     if (post === "perbaiki") {
       event.preventDefault();
+      restoreResultPage();
       if (lastLatihInput) select<HTMLTextAreaElement>("#latihInput").value = lastLatihInput;
       select<HTMLTextAreaElement>("#latihInput").focus();
       setStatus("latihStatus", "Perbaiki jawabanmu lalu kirim lagi.");
       return;
     }
+    if (post === "pakai-saran") {
+      event.preventDefault();
+      const saran = t.closest<HTMLButtonElement>("[data-latih-action]")?.dataset.saran || "";
+      restoreResultPage();
+      if (saran) {
+        select<HTMLTextAreaElement>("#latihInput").value = saran;
+        select<HTMLTextAreaElement>("#latihInput").focus();
+        setStatus("latihStatus", "Saran kalimat dimasukkan. Kamu bisa sesuaikan lalu kirim.");
+      }
+      return;
+    }
     if (post === "contoh") {
       event.preventDefault();
+      restoreResultPage();
       const contoh = activeScenario?.suggestedResponses?.[0] || "";
       if (contoh) { select<HTMLTextAreaElement>("#latihInput").value = contoh; select<HTMLTextAreaElement>("#latihInput").focus(); setStatus("latihStatus", "Contoh jawaban dimasukkan. Kamu bisa sesuaikan lalu kirim."); }
       return;
@@ -1614,9 +1748,10 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   root.querySelectorAll<HTMLAnchorElement>(".hd nav a[href='#top'], #go, .ft a[href='#top']").forEach((link) => {
     link.setAttribute("href", "#app");
   });
-  root.querySelectorAll<HTMLAnchorElement>(".hd nav a[href='#app'], .hd .cta, .ft a[href='#app']").forEach((link) => {
-    link.addEventListener("click", () => setTimeout(() => select<HTMLInputElement>("#tanyoSituasi").focus({ preventScroll: true }), 400), { signal });
-  });
+  optional<HTMLAnchorElement>(".ft a[href='#app']")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    openAppTab("tanyo");
+  }, { signal });
 
   const header = select<HTMLElement>("#hd");
   const hero = select<HTMLElement>(".hero");
@@ -1655,6 +1790,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     listeners.abort();
     closeProcess();
     resultPage?.remove();
+    document.body.classList.remove("kk-feature-mode");
     if (frame) window.cancelAnimationFrame(frame);
     if (toastTimer) clearTimeout(toastTimer);
     if (speechTimer) clearTimeout(speechTimer);

@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { callGeminiJSON, pickPetatah, RAG_CONTEXT, validPetatah, normalize, KATO_NAN_AMPEK, normalizeKatoName, SUMBER_LOGAT, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
+import { callGeminiJSON, pickPetatah, RAG_CONTEXT, validPetatah, normalize, normalizeKatoName, SUMBER_LOGAT, getMamakTemplate, isMamakLawan, getPetatahById } from "@/lib/rag";
 import { deescalationReply, detectAbusiveLanguage, SUMBER_BAHASA_KASAR } from "@/lib/speech-safety";
 import type { KatoType } from "@/data/knowledge";
 import { SOURCE_KATO_NAN_AMPEK } from "@/data/dialects";
@@ -243,7 +243,6 @@ function heuristik(body: Req): Evaluation {
   skor = clamp(skor);
   const status = statusDariSkor(skor);
 
-  const rule = KATO_NAN_AMPEK.find((k) => k.name === target) || KATO_NAN_AMPEK[0];
   const p = pickPetatah(`${body.situasi} ${target}`);
   const rekomendasi = target === "Kato Manurun" && menyalahkanYangLebihMuda(body.pesan)
     ? saranManurun(body.pesan)
