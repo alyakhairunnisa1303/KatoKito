@@ -596,10 +596,67 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     featureBar.innerHTML = `<button type="button" class="kk-feature-back" id="kkFeatureBack">← Kembali ke Beranda</button>
       <div class="kk-feature-meta"><b id="kkFeatureTitle">Tanyo Momen</b><span id="kkFeatureSub"></span></div>`;
     appShell.prepend(featureBar);
-    featureBar.querySelector<HTMLButtonElement>("#kkFeatureBack")?.addEventListener("click", () => {
-      exitFeaturePage();
-    }, { signal });
   }
+  featureBar?.querySelector<HTMLButtonElement>("#kkFeatureBack")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    exitFeaturePage();
+  }, { signal });
+  const THEME_KEY = "katokito_theme_v1";
+  const headerEl = optional<HTMLElement>("#hd");
+  const navEl = optional<HTMLElement>("#hd nav");
+  let navPill = navEl?.querySelector<HTMLElement>(".kk-nav-pill") || null;
+  if (navEl && !navPill) {
+    navPill = document.createElement("span");
+    navPill.className = "kk-nav-pill";
+    navPill.setAttribute("aria-hidden", "true");
+    navEl.prepend(navPill);
+  }
+  const positionNavPill = () => {
+    if (!navEl || !navPill) return;
+    const activeLink = navEl.querySelector<HTMLElement>("a[data-mode].on");
+    if (!activeLink || activeLink.offsetWidth === 0) {
+      navPill.style.opacity = "0";
+      return;
+    }
+    navPill.style.opacity = "1";
+    navPill.style.width = `${activeLink.offsetWidth}px`;
+    navPill.style.transform = `translateX(${activeLink.offsetLeft}px)`;
+  };
+  window.addEventListener("resize", positionNavPill, { passive: true, signal });
+
+  let themeBtn = optional<HTMLButtonElement>("#kkThemeToggle");
+  const applyTheme = (senja: boolean) => {
+    document.body.classList.toggle("kk-theme-senja", senja);
+    if (themeBtn) {
+      themeBtn.setAttribute("aria-pressed", String(senja));
+      themeBtn.innerHTML = senja
+        ? `<span aria-hidden="true">☀</span><span>Lontar</span>`
+        : `<span aria-hidden="true">☾</span><span>Senja</span>`;
+      themeBtn.title = senja ? "Beralih ke tema siang (Kertas Lontar)" : "Beralih ke mode malam (Surau Senja)";
+    }
+  };
+  if (headerEl && !themeBtn) {
+    themeBtn = document.createElement("button");
+    themeBtn.id = "kkThemeToggle";
+    themeBtn.type = "button";
+    themeBtn.className = "kk-theme-toggle";
+    headerEl.append(themeBtn);
+  }
+  themeBtn?.addEventListener("click", () => {
+    const next = !document.body.classList.contains("kk-theme-senja");
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next ? "senja" : "lontar");
+    } catch {
+      // ignore storage errors
+    }
+  }, { signal });
+  try {
+    applyTheme(localStorage.getItem(THEME_KEY) === "senja");
+  } catch {
+    applyTheme(false);
+  }
+
   const exitFeaturePage = () => {
     restoreResultPage();
     document.body.classList.remove("kk-feature-mode");
@@ -608,6 +665,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   };
   const setTab = (name: string) => {
     restoreResultPage();
+    document.body.dataset.feature = name;
     root.querySelectorAll<HTMLButtonElement>(".app-tabs button").forEach((button) => {
       const active = button.dataset.pane === name;
       button.classList.toggle("on", active);
@@ -626,6 +684,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const subEl = optional<HTMLElement>("#kkFeatureSub");
     if (titleEl) titleEl.textContent = info.title;
     if (subEl) subEl.textContent = info.subtitle;
+    requestAnimationFrame(positionNavPill);
   };
   const openAppTab = (name: string) => {
     setTab(name);
@@ -658,6 +717,8 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       openAppTab(mode);
     }, { signal });
   });
+  document.body.dataset.feature = "tanyo";
+  requestAnimationFrame(positionNavPill);
   optional<HTMLAnchorElement>("#go")?.addEventListener("click", (event) => {
     event.preventDefault();
     openAppTab("tanyo");
@@ -1790,7 +1851,11 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     listeners.abort();
     closeProcess();
     resultPage?.remove();
-    document.body.classList.remove("kk-feature-mode");
+    featureBar?.remove();
+    themeBtn?.remove();
+    navPill?.remove();
+    document.body.classList.remove("kk-feature-mode", "kk-theme-senja");
+    delete document.body.dataset.feature;
     if (frame) window.cancelAnimationFrame(frame);
     if (toastTimer) clearTimeout(toastTimer);
     if (speechTimer) clearTimeout(speechTimer);

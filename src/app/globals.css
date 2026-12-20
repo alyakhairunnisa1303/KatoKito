@@ -513,3 +513,360 @@ body.kk-feature-mode #app {
   .kk-eval-bars .fill,
   .kk-diff-item { transition: none !important; }
 }
+
+/* Tema "Balairung Marawa": Aksen per Fitur + Sliding Pill di Header */
+body[data-feature="tanyo"] {
+  --kk-accent: #b88412;
+  --kk-accent-strong: #d4a017;
+  --kk-accent-soft: rgba(212, 160, 23, .14);
+  --kk-accent-ink: #1f140d;
+}
+body[data-feature="latihan"] {
+  --kk-accent: #7a1c1c;
+  --kk-accent-strong: #9b2626;
+  --kk-accent-soft: rgba(122, 28, 28, .12);
+  --kk-accent-ink: #ffffff;
+}
+body[data-feature="bedah"] {
+  --kk-accent: #1e6b43;
+  --kk-accent-strong: #2b8a58;
+  --kk-accent-soft: rgba(30, 107, 67, .12);
+  --kk-accent-ink: #ffffff;
+}
+
+.hd nav {
+  position: relative;
+  align-items: center;
+}
+.hd nav a[data-mode] {
+  position: relative;
+  z-index: 1;
+  padding: 7px 14px;
+  border-radius: 999px;
+  transition: color .24s ease;
+}
+.hd nav a[data-mode]::after {
+  display: none !important;
+}
+.kk-nav-pill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--kk-accent, #7a1c1c);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+  transform: translateX(0) translateY(-50%);
+  margin-top: -16px;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform .34s cubic-bezier(.22, 1, .36, 1), width .34s cubic-bezier(.22, 1, .36, 1), background-color .28s ease, opacity .2s ease;
+}
+.hd:not(.sc) nav a[data-mode].on,
+.hd.sc nav a[data-mode].on,
+body.kk-feature-mode .hd nav a[data-mode].on {
+  color: var(--kk-accent-ink, #fff) !important;
+}
+
+/* Aksen Balairung Marawa di halaman fitur */
+body[data-feature] .kk-feature-bar {
+  border-left: 4px solid var(--kk-accent, #7a1c1c);
+}
+body[data-feature] .kk-feature-meta b {
+  color: var(--kk-accent, #7a1c1c);
+}
+body[data-feature] .kk-feature-back {
+  border-color: color-mix(in srgb, var(--kk-accent, #7a1c1c) 32%, #d9c4a8);
+  color: var(--kk-accent, #7a1c1c);
+}
+body[data-feature] .kk-feature-back:hover {
+  background: var(--kk-accent-soft, #fff4d9);
+  border-color: var(--kk-accent, #d4a017);
+}
+body[data-feature] #app .pane.on .btn:not(.ghost) {
+  background: var(--kk-accent, #7a1c1c);
+  border-color: var(--kk-accent, #7a1c1c);
+  color: var(--kk-accent-ink, #fff);
+}
+body[data-feature] #app .pane.on .btn:not(.ghost):hover {
+  background: var(--kk-accent-strong, #932424);
+}
+
+/* Tombol Toggle Mode Malam "Surau Senja" */
+.kk-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  border: 1px solid rgba(246, 212, 106, .35);
+  border-radius: 999px;
+  background: rgba(22, 16, 12, .45);
+  padding: 6px 12px;
+  color: #f6d46a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background-color .22s ease, border-color .22s ease, transform .2s ease, color .22s ease;
+}
+.kk-theme-toggle:hover {
+  transform: translateY(-1px);
+  border-color: #f6d46a;
+}
+.hd.sc .kk-theme-toggle,
+body.kk-feature-mode .kk-theme-toggle {
+  background: rgba(255, 250, 240, .9);
+  border-color: #d9c4a8;
+  color: #7a1c1c;
+}
+
+/* Mode Malam "Surau Senja" */
+body.kk-theme-senja {
+  --bg: #16100c;
+  --bg2: #211813;
+  --card: #221914;
+  --ink: #f7eedc;
+  --mut: #cbbba8;
+  --line: rgba(246, 212, 106, .22);
+  background: #16100c !important;
+  color: #f7eedc !important;
+}
+body.kk-theme-senja .hd.sc,
+body.kk-theme-senja.kk-feature-mode .hd {
+  background: rgba(22, 16, 12, .92) !important;
+  border-bottom-color: rgba(246, 212, 106, .2) !important;
+}
+body.kk-theme-senja .hd .lg,
+body.kk-theme-senja .hd nav a {
+  color: #f7eedc !important;
+}
+body.kk-theme-senja .kk-theme-toggle {
+  background: rgba(246, 212, 106, .14) !important;
+  border-color: rgba(246, 212, 106, .42) !important;
+  color: #f6d46a !important;
+}
+body.kk-theme-senja #app .panes,
+body.kk-theme-senja .kk-feature-bar {
+  background: rgba(33, 24, 19, .9) !important;
+  border-color: rgba(246, 212, 106, .22) !important;
+}
+body.kk-theme-senja .kk-feature-back {
+  background: #2b2019 !important;
+  color: #f6d46a !important;
+  border-color: rgba(246, 212, 106, .3) !important;
+}
+body.kk-theme-senja .kk-feature-meta b {
+  color: #f6d46a !important;
+}
+body.kk-theme-senja .kk-feature-meta span,
+body.kk-theme-senja .pane .lead,
+body.kk-theme-senja .app-note,
+body.kk-theme-senja .helper-text {
+  color: #cbbba8 !important;
+}
+body.kk-theme-senja #app input,
+body.kk-theme-senja #app textarea,
+body.kk-theme-senja #app select {
+  background: #18120e !important;
+  border-color: rgba(246, 212, 106, .24) !important;
+  color: #f7eedc !important;
+}
+body.kk-theme-senja #app .chips button,
+body.kk-theme-senja #app .roleplay-choices button,
+body.kk-theme-senja #app #scenarios button,
+body.kk-theme-senja #app .btn.ghost {
+  background: #2a1f18 !important;
+  border-color: rgba(246, 212, 106, .24) !important;
+  color: #f7eedc !important;
+}
+body.kk-theme-senja .res-card,
+body.kk-theme-senja .kk-tanyo-hero,
+body.kk-theme-senja .kk-option-card,
+body.kk-theme-senja .kk-tanyo-vocab,
+body.kk-theme-senja .kk-tanyo-petatah,
+body.kk-theme-senja .kk-eval-hero,
+body.kk-theme-senja .kk-eval-diff,
+body.kk-theme-senja .kk-eval-alt {
+  background: #221914 !important;
+  border-color: rgba(246, 212, 106, .22) !important;
+  color: #f7eedc !important;
+}
+body.kk-theme-senja .kk-tanyo-kato-pill h3,
+body.kk-theme-senja .kk-option-minang,
+body.kk-theme-senja .kk-petatah-quote,
+body.kk-theme-senja .kk-eval-alt-text,
+body.kk-theme-senja .kk-vocab-head h5,
+body.kk-theme-senja .kk-eval-diff-head h5,
+body.kk-theme-senja .kk-vocab-top strong {
+  color: #f6d46a !important;
+}
+body.kk-theme-senja .kk-option-arti,
+body.kk-theme-senja .kk-vocab-item,
+body.kk-theme-senja .kk-diff-col,
+body.kk-theme-senja .kk-diff-item,
+body.kk-theme-senja .kk-eval-lesson {
+  background: #1b130f !important;
+  border-color: rgba(246, 212, 106, .18) !important;
+  color: #e9dcc9 !important;
+}
+body.kk-theme-senja .kk-tanyo-reason,
+body.kk-theme-senja .kk-petatah-meaning,
+body.kk-theme-senja .kk-vocab-top span,
+body.kk-theme-senja .kk-diff-col p,
+body.kk-theme-senja .kk-diff-item p,
+body.kk-theme-senja .kk-bar-qual {
+  color: #dfd1be !important;
+}
+body.kk-theme-senja .kk-tanyo-tag,
+body.kk-theme-senja .kk-tanyo-tabs button,
+body.kk-theme-senja .kk-tanyo-quick-btn,
+body.kk-theme-senja .kk-vocab-actions button,
+body.kk-theme-senja .act-row button:not(.btn) {
+  background: #2b2019 !important;
+  border-color: rgba(246, 212, 106, .26) !important;
+  color: #f7eedc !important;
+}
+body.kk-theme-senja .kk-tanyo-tabs button.is-active {
+  background: var(--kk-accent, #d4a017) !important;
+  border-color: var(--kk-accent, #d4a017) !important;
+  color: var(--kk-accent-ink, #16100c) !important;
+}
+body.kk-theme-senja .feature-result-page {
+  background: #16100c !important;
+  color: #f7eedc !important;
+}
+body.kk-theme-senja .feature-result-page .result-back,
+body.kk-theme-senja .drawer .panel,
+body.kk-theme-senja .kk-process-card {
+  background: #221914 !important;
+  border-color: rgba(246, 212, 106, .24) !important;
+  color: #f7eedc !important;
+}
+body.kk-theme-senja .kk-process-head,
+body.kk-theme-senja .kk-process-foot,
+body.kk-theme-senja .kk-process-current,
+body.kk-theme-senja .kk-process-list li {
+  background: #1b130f !important;
+  border-color: rgba(246, 212, 106, .18) !important;
+  color: #e9dcc9 !important;
+}
+body.kk-theme-senja .kk-process-intro h2 {
+  color: #f6d46a !important;
+}
+
+@media (max-width: 860px) {
+  .kk-theme-toggle { padding: 5px 9px; font-size: 10px; margin-left: 6px; }
+  .hd nav a[data-mode] { padding: 5px 10px; }
+  .kk-nav-pill { height: 28px; margin-top: -14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kk-nav-pill,
+  .kk-theme-toggle,
+  .hd nav a[data-mode] { transition: none !important; }
+}
+
+/* Peningkatan Keterbacaan & Kontras Halaman Fitur */
+body:not(.kk-theme-senja) {
+  --bg: #f8f0dc;
+  --bg2: #efe2c4;
+  --card: #fffdf7;
+  --ink: #1c130e;
+  --mut: #4f3d31;
+  --line: #dfd0b8;
+}
+
+body:not(.kk-theme-senja) #app .panes {
+  background: #fffdf7 !important;
+  border-color: #dfd0b8 !important;
+  box-shadow: 0 24px 56px -34px rgba(45, 24, 10, .28) !important;
+}
+
+#app .pane h3 {
+  font-size: clamp(30px, 4.2vw, 52px) !important;
+  line-height: 1.08 !important;
+  margin-bottom: 8px !important;
+}
+#app .pane .lead {
+  font-size: 15.5px !important;
+  line-height: 1.6 !important;
+  color: #4a382c !important;
+  margin-bottom: 22px !important;
+}
+body.kk-theme-senja #app .pane .lead {
+  color: #dfd1be !important;
+}
+
+#app .fld span,
+#app .fld label {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: .01em !important;
+  text-transform: none !important;
+  color: #2b1c14 !important;
+}
+body.kk-theme-senja #app .fld span,
+body.kk-theme-senja #app .fld label {
+  color: #f7eedc !important;
+}
+
+#app .fld input,
+#app .fld select,
+#app .fld textarea {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif !important;
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+  background: #ffffff !important;
+  border-color: #d6c4aa !important;
+  color: #1c130e !important;
+}
+#app .fld input::placeholder,
+#app .fld textarea::placeholder {
+  color: #857263 !important;
+  opacity: 1;
+}
+body.kk-theme-senja #app .fld input::placeholder,
+body.kk-theme-senja #app .fld textarea::placeholder {
+  color: #a69583 !important;
+}
+
+#app .chips button {
+  background: #fff8eb !important;
+  border-color: #d9c6aa !important;
+  color: #3b2a20 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+#app .chips button:hover {
+  background: #fff0cf !important;
+  border-color: var(--kk-accent, #7a1c1c) !important;
+  color: var(--kk-accent, #7a1c1c) !important;
+}
+
+#app .helper-text,
+#app .app-note,
+#app .privacy-note {
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  color: #524034 !important;
+}
+#app .empty-state {
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+  color: #4f3d31 !important;
+  background: #faf4e6 !important;
+  border-color: #dfd0b8 !important;
+}
+#app .empty-state b {
+  color: #7a1c1c !important;
+  font-size: 15px !important;
+}
+body.kk-theme-senja #app .empty-state {
+  background: #1b130f !important;
+  border-color: rgba(246, 212, 106, .22) !important;
+  color: #dfd1be !important;
+}
+body.kk-theme-senja #app .empty-state b {
+  color: #f6d46a !important;
+}
