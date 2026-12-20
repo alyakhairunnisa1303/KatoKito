@@ -1,32 +1,29 @@
 # AGENTS.md (KatoKito)
 
-## Project status
-- The app is a Next.js App Router project using TypeScript, React, and Tailwind CSS.
-- UI entrypoint: `src/app/page.tsx`; layout and global styles: `src/app/layout.tsx` and `src/app/globals.css`.
-- `index.html` is preserved as the original standalone design/source reference; the Next.js page renders its recovered markup and styling.
-- API routes: `src/app/api/tanyo-momen/route.ts`, `src/app/api/evaluate/route.ts`, and `src/app/api/bedah-pituah/route.ts`.
-- Curated cultural data is in `src/data/knowledge_base.json` (60 vocabulary entries and 20 petatah-petitih); `src/data/knowledge.ts` types and prepares it for Mini-RAG.
-- No test runner or CI is configured. `npm run lint`, `npm run typecheck`, and `npm run build` are the available checks.
-- `KatoLoka.html` and `KatoLoka (export).md` are design references; do not edit them when improving the app.
+## Project facts (verify before changing)
+- Next.js 14 App Router + TypeScript + React + Tailwind (`package.json`). No test runner and no CI/workflows.
+- `PRD.md` is the main product spec, but it contains two sections: "RasoAI v4.1" (top) and "KatoKito PRD FINAL v1.0" (later). Follow the **KatoKito** naming/constraints used by the code; when they conflict, trust executable code + the KatoKito section.
+- `README.md` is a UTF-16LE placeholder; `index.html` is the original standalone design/reference. Do not treat either as runtime source.
 
-## Sources of truth
-- `PRD.md` is the authoritative product/technical spec (Tekinfo Hackathon 2026, FINAL v1.0).
-- `README.md` is a UTF-16LE placeholder; prefer `PRD.md`.
-- The product name is **KatoKito**.
+## Architecture / where to edit
+- Runtime UI entry is `src/app/page.tsx`: it injects `LEGACY_MARKUP` (`src/data/legacyMarkup.ts`) via `dangerouslySetInnerHTML` and hydrates behavior with `attachLegacyExperience()` (`src/components/legacyExperience.ts`).
+- Most UI/interaction changes happen in `src/data/legacyMarkup.ts` + `src/components/legacyExperience.ts` (and `src/app/legacy.css` / `src/app/globals.css`), not in typical React component trees.
+- `src/components/DapurAI.tsx`, `EvaluatorCard.tsx`, `ScoreRing.tsx`, `VoiceInput.tsx` exist but are not wired into the app routes/page; don't assume they are live UI.
+- API routes (App Router): `src/app/api/tanyo-momen/route.ts`, `src/app/api/evaluate/route.ts`, `src/app/api/bedah-pituah/route.ts`.
+- Cultural/runtime knowledge source is `src/data/knowledge.ts` (exports rules, kosakata, petatah, RAG context helpers). `src/lib/rag.ts` builds prompt/context and calls Gemini. `src/data/knowledge_base.json` is a data artifact and is not imported by runtime code.
+- Saku Adat persistence key is `katokito_saku_v1` in `localStorage` (see `legacyExperience.ts`).
 
-## Locked product constraints (PRD)
-- Mobile-first web app, no login, and no backend database/cloud persistence. Saved items use browser `localStorage` (`katokito_saku_v1`, "Saku Adat").
-- Keep the 3+1 IA and naming: **"Tanyo Momen"** (default), **"Latihan / Roleplay"**, **"Bedah Pituah"**, drawer **"Saku Adat"**.
-- Domain terms: **Kato Nan Ampek** = `Mandaki`, `Mandata`, `Manurun`, `Malereang`; evaluation framing = **"Raso jo Pareso"**.
-- Preserve the API contracts in PRD §5: `POST /api/tanyo-momen`, `POST /api/evaluate`, and `POST /api/bedah-pituah`. Ground generation in the local knowledge base; do not present unverified cultural claims as fact.
-- Demo safety: target under 3 seconds for responses; STT falls back to the text field after about 5 seconds without a capture, without a modal error. Keep the footer disclaimer from PRD §6.
-- Visual direction: Warm Ivory `#FAF8F5`, Marawa Maroon `#7A1C1C`, Songket Gold `#D4A017`, Charcoal `#1E1E1E`; Plus Jakarta Sans and Lora.
+## Locked product constraints
+- Mobile-first web app, no login, no backend DB/cloud persistence.
+- Keep 3+1 IA/naming: **Tanyo Momen** (default), **Latihan / Roleplay**, **Bedah Pituah**, drawer **Saku Adat**.
+- Domain terms: **Kato Nan Ampek** = `Mandaki`, `Mandata`, `Manurun`, `Malereang/Malereng` (naming is inconsistent in code/PRD; follow local file convention). Evaluation framing = **Raso jo Pareso**.
+- Preserve API contracts for the three POST endpoints above. Ground outputs in curated local knowledge; never invent petatah or present unverified cultural claims as fact.
+- Demo safety: target <3s responses; STT falls back to text input after ~5s with no modal error. Keep the footer disclaimer.
 
-## Run and validate
-- Install dependencies: `npm install`
-- Start development server: `npm run dev`
-- Production build: `npm run build`
-- Type-check: `npm run typecheck`
-- Lint: `npm run lint`
-- Run production server after building: `npm run start`
-- Gemini is optional; set `GEMINI_API_KEY` in `.env.local` to enable it. API routes retain local rule-based fallbacks.
+## Run / validate
+- Install: `npm install`
+- Dev server: `npm run dev`
+- Checks (only configured checks): `npm run lint`, `npm run typecheck`, `npm run build`
+- Prod run: `npm run start` (after build)
+- Gemini is optional: set `GEMINI_API_KEY` (or `GOOGLE_GENERATIVE_AI_API_KEY`) and optionally `GEMINI_MODEL` in `.env.local` (see `.env.example`). Routes must keep local rule-based fallbacks when Gemini is unavailable.
+- Known repo issue: `.eslintrc.json` currently contains duplicated JSON objects (invalid JSON); be careful when changing lint config.
