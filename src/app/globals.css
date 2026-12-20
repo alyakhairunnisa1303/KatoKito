@@ -44,17 +44,25 @@ img {
 .kk-process-intro small { display: block; margin-top: 9px; color: #a8760d; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .kk-process-count { flex: 0 0 auto; border-radius: 999px; background: #7a1c1c; padding: 6px 10px; color: #fff; font-size: 10px; font-weight: 800; }
 .kk-process-progress { height: 7px; margin: 18px 22px 0; overflow: hidden; border-radius: 999px; background: #eee3d4; }
-.kk-process-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#b88412,#d4a017); transition: width .35s ease; }
-.kk-process-current { margin: 18px 22px 0; border: 1px solid #ead9bc; border-radius: 16px; background: #fffaf0; padding: 14px; color: #4a2d24; font-size: 13px; }
+.kk-process-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#b88412,#d4a017); transition: width .45s cubic-bezier(.22,1,.36,1); }
+.kk-process-current { margin: 18px 22px 0; border: 1px solid #ead9bc; border-radius: 16px; background: #fffaf0; padding: 14px; color: #4a2d24; font-size: 13px; transition: background-color .25s ease, border-color .25s ease; }
 .kk-process-current p { margin: 6px 0 0; color: #7a6a5d; font-size: 11px; line-height: 1.5; }
 .kk-process-list { display: grid; gap: 7px; margin: 16px 22px 20px; padding: 0; list-style: none; }
-.kk-process-list li { display: flex; align-items: center; gap: 10px; border-radius: 12px; background: #fbf7f1; padding: 9px 11px; color: #8a7a6d; font-size: 11px; font-weight: 700; }
+.kk-process-list li { display: flex; align-items: center; gap: 10px; border-radius: 12px; background: #fbf7f1; padding: 9px 11px; color: #8a7a6d; font-size: 11px; font-weight: 700; transition: background-color .25s ease, color .25s ease, transform .25s ease; }
 .kk-process-list li.is-running { background: #fff4d9; color: #7a1c1c; }
 .kk-process-list i { display: grid; width: 21px; height: 21px; flex: 0 0 21px; place-items: center; border-radius: 50%; background: #e8ded1; color: #8a7a6d; font-size: 10px; font-style: normal; }
 .kk-process-list li.is-running i, .kk-process-list li small { background: #d4a017; color: #fff; }
 .kk-process-list li small { margin-left: auto; border-radius: 999px; padding: 4px 8px; font-size: 9px; }
 .kk-process-foot { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid #efe4d6; background: #fbf7f1; padding: 13px 22px; color: #7a6a5d; font-size: 10px; }
 @keyframes kk-modal-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-process-backdrop,
+  .kk-process-card,
+  .kk-process-progress span,
+  .kk-process-current,
+  .kk-process-list li { transition: none !important; }
+}
 
 @media (max-width: 480px) {
   .kk-process-head { padding: 17px; gap: 11px; }

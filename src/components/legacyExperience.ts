@@ -115,14 +115,30 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
   try {
     const response = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify(body),
       signal: controller.signal
     });
-    const data: unknown = await response.json();
+    const raw = await response.text();
+    let data: unknown = null;
+    if (raw) {
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        if (!response.ok) {
+          throw new Error(`Server mengembalikan respons non-JSON (${response.status}). Coba muat ulang halaman lalu ulangi.`);
+        }
+        throw new Error("Respons server bukan JSON yang valid.");
+      }
+    }
     if (!response.ok) {
-      const message = isRecord(data) && typeof data.error === "string" ? data.error : "Permintaan gagal.";
+      const message = isRecord(data) && typeof data.error === "string"
+        ? data.error
+        : `Permintaan gagal (${response.status}).`;
       throw new Error(message);
+    }
+    if (data === null) {
+      throw new Error("Server mengembalikan respons kosong.");
     }
     return data as T;
   } catch (error) {
@@ -206,6 +222,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   if (appSection && heroSection) heroSection.after(appSection);
   const renderProcess = (mode: ProcessMode, active: number, done = false, elapsed?: number) => {
     const process = PROCESS_STEPS[mode];
+    const fresh = !processOverlay;
     if (!processOverlay) {
       processOverlay = document.createElement("div");
       processOverlay.className = "kk-process-backdrop";
@@ -217,7 +234,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const current = Math.min(active, process.labels.length - 1);
     const pct = done ? 100 : Math.min(96, Math.round(((active + 0.4) / process.labels.length) * 100));
     processOverlay.innerHTML = `<section class="kk-process-card">
-      <header class="kk-process-head"><span class="kk-process-icon">${done ? "✓" : "⚙"}</span><div class="kk-process-intro">
+      <header class="kk-process-head"><span class="kk-process-icon">${done ? "✓" : "◌"}</span><div class="kk-process-intro">
         <span class="kk-process-eyebrow">${done ? "Proses selesai" : "Dapur AI sedang bekerja"}</span>
         <h2 id="kk-process-title">${process.title}</h2><p>${process.detail}</p>
         <small>Mamak Digital · ${mode === "tanyo" ? "Generator" : mode === "latihan" ? "Evaluator" : "Penerjemah Adat"}</small>
@@ -232,8 +249,19 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       }).join("")}</ol>
       <footer class="kk-process-foot"><span>Kurasi budaya · validasi hasil</span><span>${done ? "Tahap selesai" : "Tahapan berjalan berurutan"}</span></footer>
     </section>`;
+    if (fresh) requestAnimationFrame(() => processOverlay?.classList.add("is-show"));
+    else processOverlay.classList.add("is-show");
   };
-  const closeProcess = () => { processOverlay?.remove(); processOverlay = null; };
+  const closeProcess = () => {
+    const el = processOverlay;
+    if (!el) return;
+    processOverlay = null;
+    el.classList.remove("is-show");
+    el.classList.add("is-hide");
+    const done = () => el.remove();
+    el.addEventListener("transitionend", done, { once: true });
+    window.setTimeout(done, 320);
+  };
   const withProcess = async <T,>(mode: ProcessMode, task: () => Promise<T>): Promise<T> => {
     const started = Date.now();
     renderProcess(mode, 0);
@@ -263,6 +291,39 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => element.classList.remove("on"), 2200);
   };
+
+  const setStatus = (id: string, message: string) => {
+    const el = optional<HTMLElement>(`#${id}`);
+    if (el) el.innerHTML = message;
+  };
+  const setLoading = (btn: HTMLButtonElement | null, loading: boolean, idle: string, busy: string) => {
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.classList.toggle("is-loading", loading);
+    btn.textContent = loading ? busy : idle;
+    btn.setAttribute("aria-busy", String(loading));
+  };
+  const skeleton = (n = 2) => `<div class="skeleton-stack" aria-hidden="true">${Array.from({ length: n }).map(() => '<div class="skeleton"></div>').join("")}</div>`;
+  const inlineError = (message: string, retry: string) => `<div class="inline-error"><b>Gagal memuat</b><p>${escapeHtml(message)}</p><div class="act-row"><button type="button" class="btn ghost" data-retry="${retry}">Coba lagi</button></div></div>`;
+  const isSaved = (teks: string) => saved.some((item) => item.teks === teks);
+  let lastLatihInput = "";
+  const refreshRoleplayProgress = () => {
+    const label = optional<HTMLElement>("#roleplayProgressLabel");
+    const turn = optional<HTMLElement>("#roleplayTurn");
+    const bar = optional<HTMLElement>("#roleplayProgressBar");
+    const max = activeScenario?.maxTurns ?? 0;
+    if (label) label.textContent = activeScenario ? `${activeScenario.title} · ${activeScenario.targetKato}` : "Belum mulai";
+    if (turn) turn.textContent = `${turns}/${max}`;
+    if (bar) bar.style.width = max ? `${Math.min(100, Math.round((turns / max) * 100))}%` : "0%";
+  };
+  const setQuickReplies = (items: string[]) => {
+    const box = optional<HTMLElement>("#quickReplies");
+    if (!box) return;
+    const uniq = Array.from(new Set(items.map((i) => i.trim()).filter(Boolean))).slice(0, 3);
+    box.innerHTML = uniq.length
+      ? `<span class="helper-text" style="width:100%">Saran jawaban cepat:</span>` + uniq.map((text) => `<button type="button" data-quick-reply="${escapeHtml(text)}">${escapeHtml(text.length > 58 ? text.slice(0, 57) + "…" : text)}</button>`).join("")
+      : "";
+  };
   const getSpeechConstructor = () => {
     const speechWindow = window as SpeechWindow;
     return speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
@@ -283,10 +344,17 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       || null;
     window.speechSynthesis.speak(utterance);
   };
-  const copy = async (text: string) => {
+  const copy = async (text: string, btn?: HTMLButtonElement | null) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast("Tersalin.");
+      if (btn) {
+        const old = btn.textContent;
+        btn.textContent = "Tersalin ✓";
+        btn.classList.add("is-done");
+        setTimeout(() => { if (btn.isConnected) { btn.textContent = old || "Salin"; btn.classList.remove("is-done"); } }, 1400);
+      } else {
+        toast("Tersalin.");
+      }
     } catch {
       toast("Blok teksnya lalu salin manual.");
     }
@@ -369,20 +437,36 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     event.preventDefault();
     openAppTab("tanyo");
   }, { signal });
+  let sakuFilter = "all";
+  let sakuQuery = "";
   const updateSaku = () => {
     select<HTMLElement>("#sakuCount").textContent = String(saved.length);
-    select<HTMLElement>("#sakuList").innerHTML = saved.length
-      ? saved.map((item, index) => `<div class="saku-item">
-          <span class="badge">${escapeHtml(item.kato)}</span>
+    const q = sakuQuery.trim().toLowerCase();
+    const filtered = saved.map((item, index) => ({ item, index })).filter(({ item }) => {
+      const byFilter = sakuFilter === "all" ? true
+        : sakuFilter === "kalimat" || sakuFilter === "kosakata" ? item.jenis === sakuFilter
+        : normalizeKatoName(item.kato) === sakuFilter;
+      const hay = `${item.teks} ${item.arti} ${item.kato}`.toLowerCase();
+      return byFilter && (!q || hay.includes(q));
+    });
+    select<HTMLElement>("#sakuList").innerHTML = filtered.length
+      ? filtered.map(({ item, index }) => `<div class="saku-item">
+          <div class="saku-item-head"><span class="badge">${escapeHtml(item.kato)}</span><small class="saku-kind">${escapeHtml(item.jenis || "kalimat")}</small></div>
           <b>${escapeHtml(item.teks)}</b>
           <small>${escapeHtml(item.arti || "")}</small>
-          <button type="button" data-del="${index}">Hapus</button>
+          <div class="saku-item-actions">
+            <button type="button" class="ghost" data-copy="${escapeHtml(item.teks)}">Salin</button>
+            <button type="button" class="ghost" data-say="${escapeHtml(item.teks)}">Dengarkan</button>
+            <button type="button" data-del="${index}">Hapus</button>
+          </div>
         </div>`).join("")
-      : '<p class="app-note">Belum ada simpanan.</p>';
+      : (saved.length
+        ? '<p class="app-note">Tidak ada simpanan yang cocok dengan filter ini.</p>'
+        : '<div class="empty-state" id="sakuEmptyAction"><b>Saku Adat masih kosong</b>Simpan kalimat, kosakata, atau saran dari hasil Tanyo/Latihan/Bedah.</div><button type="button" class="btn" id="sakuGoTanyo">Mulai dari Tanyo Momen</button>');
 
     const counts = Object.fromEntries(KATO_NAMES.map((name) => [name, 0])) as Record<string, number>;
     saved.forEach((item) => {
-      const name = KATO_NAMES.find((kato) => item.kato.includes(kato.replace("Kato ", "")));
+      const name = KATO_NAMES.find((kato) => normalizeKatoName(item.kato) === kato || item.kato.includes(kato.replace("Kato ", "")));
       if (name) counts[name] += 1;
     });
     const max = Math.max(5, ...Object.values(counts));
@@ -417,14 +501,30 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     }
     const button = target.closest<HTMLButtonElement>("[data-copy], [data-say], [data-save]");
     if (!button) return;
-    if (button.dataset.copy) void copy(button.dataset.copy);
-    if (button.dataset.say) speak(button.dataset.say);
-    if (button.dataset.save) save(button.dataset.save, button.dataset.arti || "", button.dataset.kato || "Kato Mandaki");
+    if (button.dataset.copy) void copy(button.dataset.copy, button);
+    if (button.dataset.say) {
+      speak(button.dataset.say);
+      const old = button.textContent;
+      button.textContent = "Diputar…";
+      button.classList.add("is-done");
+      setTimeout(() => { if (button.isConnected) { button.textContent = old || "Dengarkan"; button.classList.remove("is-done"); } }, 900);
+    }
+    if (button.dataset.save) {
+      const wasSaved = isSaved(button.dataset.save);
+      save(button.dataset.save, button.dataset.arti || "", button.dataset.kato || "Kato Mandaki", button.dataset.jenis || "kalimat");
+      if (!wasSaved || isSaved(button.dataset.save)) {
+        button.textContent = "Tersimpan ✓";
+        button.classList.add("is-done");
+        button.setAttribute("disabled", "true");
+      }
+    }
   }, { signal });
 
   const renderTanyo = (result: TanyoResult) => {
     const output = select<HTMLElement>("#tanyoResult");
     const vocabulary = result.kosakata_kunci || [];
+    const saveLabel = (text: string) => isSaved(text) ? "Tersimpan ✓" : "Simpan ke Saku Adat";
+    const saveAttrs = (text: string) => isSaved(text) ? ' class="is-done" disabled' : "";
     output.innerHTML = `<div class="res-card">
       <span class="badge">${escapeHtml(result.target_kato)}</span>
       <p>${escapeHtml(result.alasan_kato)}</p>
@@ -436,7 +536,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       <div class="act-row">
         <button type="button" data-copy="${escapeHtml(option.teks_minang)}">Salin</button>
         <button type="button" data-say="${escapeHtml(option.teks_minang)}">Dengarkan</button>
-        <button type="button" data-save="${escapeHtml(option.teks_minang)}" data-arti="${escapeHtml(option.arti_indonesia)}" data-kato="${escapeHtml(result.target_kato)}">Simpan ke Saku Adat</button>
+        <button type="button" data-save="${escapeHtml(option.teks_minang)}" data-arti="${escapeHtml(option.arti_indonesia)}" data-kato="${escapeHtml(result.target_kato)}"${saveAttrs(option.teks_minang)}>${saveLabel(option.teks_minang)}</button>
       </div>
     </div>`).join("")}
     ${result.do_dont ? `<div class="res-card"><span class="badge">Raso jo Pareso</span>
@@ -445,17 +545,18 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     </div>` : ""}
     <div class="res-card">
       <span class="badge">Kosakata &amp; arti · klik untuk simpan</span>
-      <div class="act-row">${vocabulary.map((item) => `<button type="button" data-save="${escapeHtml(item.kata)}" data-arti="${escapeHtml(`${item.arti} — ${item.catatan}`)}" data-kato="${escapeHtml(result.target_kato)}">${escapeHtml(item.kata)} · ${escapeHtml(item.arti)}</button>`).join("")}</div>
+      <div class="act-row">${vocabulary.map((item) => `<button type="button" data-save="${escapeHtml(item.kata)}" data-arti="${escapeHtml(`${item.arti} — ${item.catatan}`)}" data-kato="${escapeHtml(result.target_kato)}"${isSaved(item.kata) ? ' class="is-done" disabled' : ""}>${escapeHtml(item.kata)} · ${escapeHtml(item.arti)}${isSaved(item.kata) ? " ✓" : ""}</button>`).join("")}</div>
     </div>
     <div class="res-card">
       <span class="badge">Petatah kurasi</span>
-      <h4>${escapeHtml(result.petatah_petitih.teks)}</h4>
-      <p>${escapeHtml(result.petatah_petitih.makna)}</p>
-    </div>
-    ${renderProvenance(result.sumber)}
-    ${result.rujukan?.length ? `<details class="app-note"><summary>Lihat sumber rujukan</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}`;
+      <h4>${escapeHtml(result.petatah_petitih?.teks || "—")}</h4>
+      <p>${escapeHtml(result.petatah_petitih?.makna || "")}</p>
+      ${renderProvenance(result.sumber)}
+      ${result.rujukan?.length ? `<details><summary class="app-note">Lihat sumber</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
+    </div>`;
     revealResult(output, "tanyo");
   };
+
   const renderEvaluation = (result: Evaluation, text: string) => {
     const output = select<HTMLElement>("#evalResult");
     let highlighted = escapeHtml(text);
@@ -468,6 +569,8 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       ["Kehalusan Diksi", result.breakdown_skor.kehalusan_diksi],
       ["Relevansi Filosofi", result.breakdown_skor.relevansi_filosofi]
     ] : [];
+    const alt = result.saran_kalimat_minang || (result as Evaluation & { kalimat_alternatif?: string }).kalimat_alternatif || "";
+    const saveState = alt && isSaved(alt);
     output.innerHTML = `<div class="res-card">
       ${result.is_teguran_tutur ? `<div class="res-card"><span class="badge">Teguran langsung · tanpa skor</span><p>Kalimat ini mengandung makian yang ditujukan kepada lawan bicara.</p></div>` : `<div class="score-wrap">
         <div class="ring" style="--v:${result.skor_total ?? 0}"><span>${result.skor_total ?? 0}</span></div>
@@ -480,17 +583,20 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       ${result.pelajaran_tutur ? `<div class="res-card"><span class="badge">Teguran &amp; pelajaran tutur</span><p>${escapeHtml(result.pelajaran_tutur)}</p></div>` : ""}
       <div class="diff">${highlighted}</div>
       ${result.diff_checker.map((item) => `<p><del>${escapeHtml(item.kata_salah)}</del> → <ins>${escapeHtml(item.saran_benar)}</ins>: ${escapeHtml(item.alasan)}</p>`).join("")}
-      <p><b>Versi penyampaian yang lebih baik (maksud tetap sama):</b> ${escapeHtml(result.saran_kalimat_minang)}</p>
+      <p><b>Versi penyampaian yang lebih baik (maksud tetap sama):</b> ${escapeHtml(alt)}</p>
       ${result.catatan ? `<p class="app-note">${escapeHtml(result.catatan)}</p>` : ""}
       <div class="act-row">
-        <button type="button" data-say="${escapeHtml(result.saran_kalimat_minang)}">Dengarkan contoh</button>
-        <button type="button" data-save="${escapeHtml(result.saran_kalimat_minang)}" data-arti="Saran kalimat dari evaluator" data-kato="${escapeHtml(result.target_kato)}">Simpan ke Saku Adat</button>
+        <button type="button" class="btn" data-latih-action="perbaiki">Coba perbaiki</button>
+        <button type="button" class="btn ghost" data-latih-action="contoh">Lihat contoh</button>
+        <button type="button" data-say="${escapeHtml(alt)}">Dengarkan contoh</button>
+        <button type="button" data-latih-action="simpan-saran" data-save-text="${escapeHtml(alt)}" data-save-arti="Saran kalimat dari evaluator" data-save-kato="${escapeHtml(result.target_kato)}"${saveState ? ' class="is-done" disabled' : ""}>${saveState ? "Tersimpan ✓" : "Simpan saran"}</button>
       </div>
       ${renderProvenance(result.sumber)}
       ${result.rujukan?.length ? `<details class="app-note"><summary>Lihat sumber rujukan</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
     </div>`;
     revealResult(output, "latihan", select<HTMLElement>("#chat"));
   };
+
   const renderBedah = (result: BedahResult) => {
     const output = select<HTMLElement>("#bedahResult");
     output.innerHTML = `<div class="res-card">
@@ -511,7 +617,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       ${result.rujukan?.length ? `<details><summary class="app-note">Lihat sumber</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
       <div class="act-row">
         <button type="button" data-say="${escapeHtml(result.saran_respons)}">Dengarkan</button>
-        <button type="button" data-save="${escapeHtml(result.saran_respons)}" data-arti="${escapeHtml(result.makna_tersirat)}" data-kato="Kato Mandaki">Simpan ke Saku Adat</button>
+        <button type="button" data-save="${escapeHtml(result.saran_respons)}" data-arti="${escapeHtml(result.makna_tersirat)}" data-kato="Kato Mandaki"${isSaved(result.saran_respons) ? ' class="is-done" disabled' : ""}>${isSaved(result.saran_respons) ? "Tersimpan ✓" : "Simpan ke Saku Adat"}</button>
       </div>
     </div>`;
     revealResult(output, "bedah");
@@ -714,6 +820,70 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     }, { signal });
   });
 
+  root.addEventListener("click", (event) => {
+    const t = event.target;
+    if (!(t instanceof HTMLElement)) return;
+    const retry = t.closest<HTMLButtonElement>("[data-retry]")?.dataset.retry;
+    if (retry === "tanyo") { event.preventDefault(); tanyoForm.requestSubmit(); return; }
+    if (retry === "bedah") { event.preventDefault(); bedahForm.requestSubmit(); return; }
+    if (retry === "latih") { event.preventDefault(); void sendPractice(); return; }
+
+    const example = t.closest<HTMLButtonElement>("#tanyoContoh");
+    if (example) {
+      event.preventDefault();
+      select<HTMLInputElement>("#tanyoSituasi").value = "Saya ingin berterima kasih ke Mamak karena sudah membantu biaya sekolah";
+      select<HTMLSelectElement>("#tanyoLawan").value = "Mamak / Orang Tua";
+      select<HTMLSelectElement>("#tanyoSaluran").value = "Chat WA";
+      setStatus("tanyoStatus", "Contoh dimasukkan. Tekan <b>Carikan kalimat</b>.");
+      select<HTMLInputElement>("#tanyoSituasi").focus();
+      return;
+    }
+
+    const stickySubmit = t.closest<HTMLButtonElement>("[data-submit-form]")?.dataset.submitForm;
+    if (stickySubmit) { event.preventDefault(); (root.querySelector("#" + stickySubmit) as HTMLFormElement | null)?.requestSubmit(); return; }
+    const trigger = t.closest<HTMLButtonElement>("[data-trigger]")?.dataset.trigger;
+    if (trigger === "latihKirim") { event.preventDefault(); void sendPractice(); return; }
+
+    const quick = t.closest<HTMLButtonElement>("[data-quick-reply]")?.dataset.quickReply;
+    if (quick) {
+      event.preventDefault();
+      select<HTMLTextAreaElement>("#latihInput").value = quick;
+      void sendPractice(quick);
+      return;
+    }
+
+    const post = t.closest<HTMLButtonElement>("[data-latih-action]")?.dataset.latihAction;
+    if (post === "perbaiki") {
+      event.preventDefault();
+      if (lastLatihInput) select<HTMLTextAreaElement>("#latihInput").value = lastLatihInput;
+      select<HTMLTextAreaElement>("#latihInput").focus();
+      setStatus("latihStatus", "Perbaiki jawabanmu lalu kirim lagi.");
+      return;
+    }
+    if (post === "contoh") {
+      event.preventDefault();
+      const contoh = activeScenario?.suggestedResponses?.[0] || "";
+      if (contoh) { select<HTMLTextAreaElement>("#latihInput").value = contoh; select<HTMLTextAreaElement>("#latihInput").focus(); setStatus("latihStatus", "Contoh jawaban dimasukkan. Kamu bisa sesuaikan lalu kirim."); }
+      return;
+    }
+    if (post === "simpan-saran") {
+      event.preventDefault();
+      const btn = t.closest<HTMLButtonElement>("[data-latih-action]");
+      if (!btn) return;
+      const text = btn.dataset.saveText || "";
+      const arti = btn.dataset.saveArti || "";
+      const kato = btn.dataset.saveKato || "Saran";
+      if (!text) return;
+      const already = isSaved(text);
+      if (!already) save(text, arti, kato, "kalimat");
+      btn.textContent = "Tersimpan";
+      btn.classList.add("is-done");
+      btn.setAttribute("disabled", "true");
+      if (already) toast("Saran sudah ada di Saku Adat.");
+      return;
+    }
+  }, { signal });
+
   const tanyoForm = select<HTMLFormElement>("#tanyoForm");
   if (!optional<HTMLTextAreaElement>("#tanyoKonteks")) {
     tanyoForm.querySelector(".fld.full")?.insertAdjacentHTML("afterend", `<details class="optional-context fld full"><summary>Tambah konteks (opsional)</summary><label class="fld"><span>Hal khusus yang perlu dipahami</span><textarea id="tanyoKonteks" rows="2" maxlength="500" placeholder="Contoh: saya ingin terdengar tegas tetapi tetap menjaga perasaan"></textarea></label></details>`);
@@ -723,8 +893,10 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const situasi = select<HTMLInputElement>("#tanyoSituasi").value.trim();
     if (!situasi) return;
     const button = select<HTMLButtonElement>("#tanyoSubmit");
-    button.disabled = true;
-    button.textContent = "Meracik...";
+    const output = select<HTMLElement>("#tanyoResult");
+    setLoading(button, true, "Carikan kalimat", "Meracik...");
+    setStatus("tanyoStatus", "Sedang meracik kalimat… biasanya &lt; 3 detik.");
+    output.innerHTML = skeleton(3);
     try {
       const result = await withProcess("tanyo", () => postJson<TanyoResult>("/api/tanyo-momen", {
         situasi,
@@ -733,11 +905,13 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
         konteksTambahan: optional<HTMLTextAreaElement>("#tanyoKonteks")?.value.trim()
       }));
       renderTanyo(result);
+      setStatus("tanyoStatus", "Selesai. Kamu bisa salin, dengarkan, atau simpan ke Saku Adat.");
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Gagal memuat saran.");
+      const msg = error instanceof Error ? error.message : "Gagal memuat saran.";
+      output.innerHTML = inlineError(msg, "tanyo");
+      setStatus("tanyoStatus", "Gagal memuat. Coba lagi.");
     } finally {
-      button.disabled = false;
-      button.textContent = "Carikan kalimat";
+      setLoading(button, false, "Carikan kalimat", "Meracik...");
     }
   }, { signal });
 
@@ -774,7 +948,10 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const lawanSelect = select<HTMLSelectElement>("#customScenarioLawan");
     lawanSelect.innerHTML = choice.people.map((person) => `<option value="${escapeHtml(person)}">${escapeHtml(person)}</option>`).join("");
     chat.innerHTML = `<p class="app-note">Lawan bicara dipilih: ${escapeHtml(choice.title)} · ${escapeHtml(kato)}. Sekarang pilih skenario di atas.</p>`;
-    evalResult.innerHTML = "";
+    evalResult.innerHTML = '<div class="empty-state" id="latihEmpty"><b>Pilih skenario dulu</b>Setelah skenario dipilih, kirim jawaban untuk melihat skor dan koreksi.</div>';
+    refreshRoleplayProgress();
+    setQuickReplies([]);
+    setStatus("latihStatus", `Lawan bicara dipilih: ${choice.title}. Pilih skenario untuk mulai.`);
   };
   roleplayAudience.addEventListener("click", (event) => {
     const target = event.target;
@@ -792,8 +969,11 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       button.classList.toggle("is-active", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
-    chat.innerHTML = `<p class="app-note roleplay-direction">Kamu berlatih sebagai diri sendiri. Karakter lawan bicara: <b>${escapeHtml(scenario.lawanBicara)}</b>.</p><div class="turn karakter"><small>${escapeHtml(scenario.lawanBicara)}</small><p>${escapeHtml(scenario.openingLine)}</p><small class="translation">${escapeHtml(scenario.openingTranslation)}</small><button type="button" class="btn ghost speak-turn" data-say="${escapeHtml(scenario.openingLine)}">Dengarkan tuturan Minang</button></div><p class="app-note">Situasi: ${escapeHtml(scenario.situasi)}</p>`;
-    evalResult.innerHTML = "";
+    chat.innerHTML = `<p class="app-note roleplay-direction">Kamu berlatih sebagai diri sendiri. Lawan bicara: <b>${escapeHtml(scenario.lawanBicara)}</b> · Target: <b>${escapeHtml(scenario.targetKato)}</b>.</p><div class="turn karakter"><small>${escapeHtml(scenario.lawanBicara)}</small><p>${escapeHtml(scenario.openingLine)}</p><small class="translation">${escapeHtml(scenario.openingTranslation)}</small><button type="button" class="btn ghost speak-turn" data-say="${escapeHtml(scenario.openingLine)}">Dengarkan tuturan Minang</button></div><p class="app-note">Situasi: ${escapeHtml(scenario.situasi)}</p>`;
+    evalResult.innerHTML = '<div class="empty-state" id="latihEmpty"><b>Siap dinilai</b>Kirim jawabanmu untuk melihat skor Raso jo Pareso, koreksi, dan contoh lebih pas.</div>';
+    refreshRoleplayProgress();
+    setQuickReplies(scenario.suggestedResponses || []);
+    setStatus("latihStatus", `Target: ${scenario.targetKato}. Giliran 0/${scenario.maxTurns}.`);
     select<HTMLTextAreaElement>("#latihInput").focus();
   };
   scenarioList.addEventListener("click", (event) => {
@@ -868,15 +1048,24 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   const sendPractice = async (override?: string) => {
     const input = select<HTMLTextAreaElement>("#latihInput");
     const text = (override ?? input.value).trim();
-    if (!text || !activeScenario || turns >= activeScenario.maxTurns) {
+    if (!text || !activeScenario) {
       if (!activeScenario) toast("Pilih skenario terlebih dahulu.");
+      return;
+    }
+    if (turns >= activeScenario.maxTurns) {
+      toast("Latihan selesai. Pilih skenario lagi untuk ulang.");
       return;
     }
     const scenario = activeScenario;
     turns += 1;
+    lastLatihInput = text;
     trainingText = text;
     input.value = "";
-    select<HTMLButtonElement>("#latihKirim").disabled = true;
+    const btn = select<HTMLButtonElement>("#latihKirim");
+    setLoading(btn, true, "Kirim jawaban", "Menilai...");
+    setStatus("latihStatus", `Menilai jawaban… giliran ${turns}/${scenario.maxTurns}.`);
+    evalResult.innerHTML = skeleton(2);
+    refreshRoleplayProgress();
     try {
       const result = await withProcess("latihan", () => postJson<Evaluation>("/api/evaluate", {
         pesan: text,
@@ -892,12 +1081,24 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       chat.insertAdjacentHTML("beforeend", `<div class="turn"><small>Kamu</small><p>${escapeHtml(text)}</p></div>
         <div class="turn karakter"><small>${escapeHtml(scenario.lawanBicara)}</small><p>${escapeHtml(result.balasan_karakter)}</p><button type="button" class="btn ghost speak-turn" data-say="${escapeHtml(result.balasan_karakter)}">Dengarkan tuturan Minang</button></div>`);
       renderEvaluation(result, text);
-      if (turns < scenario.maxTurns) toast(`Giliran ${turns} dari ${scenario.maxTurns}`);
+      const done = turns >= scenario.maxTurns;
+      refreshRoleplayProgress();
+      setStatus("latihStatus", done ? `Selesai (${turns}/${scenario.maxTurns}). Kamu bisa coba perbaiki atau pilih skenario lain.` : `Giliran ${turns}/${scenario.maxTurns}. Target tetap: ${scenario.targetKato}.`);
+      const qr: string[] = [];
+      const alt = result.saran_kalimat_minang || (result as Evaluation & { kalimat_alternatif?: string }).kalimat_alternatif;
+      if (alt && alt !== text) qr.push(alt);
+      (scenario.suggestedResponses || []).forEach((r) => { if (r && r !== text) qr.push(r); });
+      setQuickReplies(qr);
+      if (done) evalResult.insertAdjacentHTML("beforeend", '<p class="app-note" style="margin-top:10px"><b>Latihan selesai.</b> Pilih skenario lain untuk lanjut, atau coba perbaiki jawabanmu.</p>');
     } catch (error) {
+      turns = Math.max(0, turns - 1);
+      refreshRoleplayProgress();
       input.value = text;
-      toast(error instanceof Error ? error.message : "Gagal menilai.");
+      const msg = error instanceof Error ? error.message : "Gagal menilai.";
+      evalResult.innerHTML = inlineError(msg, "latih");
+      setStatus("latihStatus", "Gagal menilai. Coba lagi.");
     } finally {
-      select<HTMLButtonElement>("#latihKirim").disabled = false;
+      setLoading(btn, false, "Kirim jawaban", "Menilai...");
     }
   };
   select<HTMLButtonElement>("#latihKirim").addEventListener("click", () => void sendPractice(), { signal });
@@ -958,25 +1159,36 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const text = select<HTMLTextAreaElement>("#bedahInput").value.trim();
     if (!text) return;
     const button = select<HTMLButtonElement>("#bedahSubmit");
-    button.disabled = true;
-    button.textContent = "Membedah...";
+    const output = select<HTMLElement>("#bedahResult");
+    setLoading(button, true, "Bedah maknanya", "Membedah...");
+    setStatus("bedahStatus", "Sedang membedah makna…");
+    output.innerHTML = skeleton(2);
     try {
       const result = await withProcess("bedah", () => postJson<BedahResult>("/api/bedah-pituah", {
         teks: text,
         konteks: optional<HTMLTextAreaElement>("#bedahKonteks")?.value.trim()
       }));
       renderBedah(result);
+      setStatus("bedahStatus", "Selesai. Cek makna tersirat sebelum membalas.");
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Gagal membedah.");
+      const msg = error instanceof Error ? error.message : "Gagal membedah.";
+      output.innerHTML = inlineError(msg, "bedah");
+      setStatus("bedahStatus", "Gagal memuat. Coba lagi.");
     } finally {
-      button.disabled = false;
-      button.textContent = "Bedah maknanya";
+      setLoading(button, false, "Bedah maknanya", "Membedah...");
     }
   }, { signal });
 
   const drawer = select<HTMLElement>("#sakuDrawer");
   const openSaku = () => drawer.classList.add("on");
   const closeSaku = () => drawer.classList.remove("on");
+  optional<HTMLInputElement>("#sakuSearch")?.addEventListener("input", (e) => { sakuQuery = (e.target as HTMLInputElement).value; updateSaku(); }, { signal });
+  optional<HTMLSelectElement>("#sakuFilter")?.addEventListener("change", (e) => { sakuFilter = (e.target as HTMLSelectElement).value; updateSaku(); }, { signal });
+  drawer.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!(t instanceof HTMLElement)) return;
+    if (t.closest("#sakuGoTanyo")) { closeSaku(); openAppTab("tanyo"); }
+  }, { signal });
   const sakuPanel = drawer.querySelector<HTMLElement>(".panel");
   if (sakuPanel && !sakuPanel.querySelector("#sakuDataTools")) {
     sakuPanel.querySelector("#mastery")?.insertAdjacentHTML("beforebegin", `<div id="sakuDataTools" class="saku-data-tools" aria-label="Cadangkan Saku Adat">
