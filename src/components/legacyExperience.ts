@@ -737,9 +737,9 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     if (themeBtn) {
       themeBtn.setAttribute("aria-pressed", String(senja));
       themeBtn.innerHTML = senja
-        ? `<span aria-hidden="true">☀</span><span>Lontar</span>`
-        : `<span aria-hidden="true">☾</span><span>Senja</span>`;
-      themeBtn.title = senja ? "Beralih ke tema siang (Kertas Lontar)" : "Beralih ke mode malam (Surau Senja)";
+        ? `<span aria-hidden="true">☀</span><span>Tarang</span>`
+        : `<span aria-hidden="true">☾</span><span>Sanjo</span>`;
+      themeBtn.title = senja ? "Beralih ke tema siang (Tarang)" : "Beralih ke mode malam (Sanjo)";
     }
   };
   if (headerEl && !themeBtn) {
@@ -753,13 +753,17 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const next = !document.body.classList.contains("kk-theme-senja");
     applyTheme(next);
     try {
-      localStorage.setItem(THEME_KEY, next ? "senja" : "lontar");
+      localStorage.setItem(THEME_KEY, next ? "sanjo" : "tarang");
     } catch {
       // ignore storage errors
     }
   }, { signal });
   try {
-    applyTheme(localStorage.getItem(THEME_KEY) === "senja");
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    applyTheme(savedTheme === "senja" || savedTheme === "sanjo");
+    if (savedTheme === "senja" || savedTheme === "lontar") {
+      localStorage.setItem(THEME_KEY, savedTheme === "senja" ? "sanjo" : "tarang");
+    }
   } catch {
     applyTheme(false);
   }

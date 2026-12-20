@@ -628,7 +628,7 @@ body[data-feature] #app .pane.on .btn:not(.ghost):hover {
   background: var(--kk-accent-strong, #932424);
 }
 
-/* Tombol Toggle Mode Malam "Surau Senja" */
+/* Tombol Toggle Mode Malam "Sanjo" */
 .kk-theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -658,7 +658,7 @@ body.kk-feature-mode .kk-theme-toggle {
   color: #7a1c1c;
 }
 
-/* Mode Malam "Surau Senja" */
+/* Mode Malam "Sanjo" */
 body.kk-theme-senja {
   --bg: #16100c;
   --bg2: #211813;
