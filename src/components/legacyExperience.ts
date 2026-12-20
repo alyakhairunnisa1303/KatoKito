@@ -152,21 +152,40 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 }
 
 type ProcessMode = "tanyo" | "latihan" | "bedah";
-const PROCESS_STEPS: Record<ProcessMode, { title: string; detail: string; labels: string[] }> = {
+type ProcessStepInfo = { title: string; detail: string; labels: string[]; notes: string[] };
+const PROCESS_STEPS: Record<ProcessMode, ProcessStepInfo> = {
   tanyo: {
     title: "Meracik kalimat sopan",
     detail: "Menyiapkan dua pilihan tutur yang sesuai momen.",
-    labels: ["Membaca situasi & lawan bicara", "Menyiapkan rujukan tutur", "AI meracik dua pilihan kalimat", "Guardrail & validasi akhir"]
+    labels: ["Membaca situasi & lawan bicara", "Menyiapkan rujukan tutur", "AI meracik dua pilihan kalimat", "Guardrail & validasi akhir"],
+    notes: [
+      "Mengenali posisi lawan bicara, nuansa momen, dan target Kato Nan Ampek.",
+      "Mengambil kosakata adat, rujukan logat daerah, dan etika tutur yang relevan.",
+      "Menyusun dua variasi kalimat Minang beserta arti dan catatan penggunaannya.",
+      "Memeriksa kesesuaian petatah dengan kurasi lokal agar tidak ada klaim palsu."
+    ]
   },
   latihan: {
     title: "Menilai tutur kamu",
     detail: "Menimbang etika, diksi, dan koreksi kata demi kata.",
-    labels: ["Membaca kalimat & skenario", "Menyiapkan rujukan penilaian", "AI menilai etika & diksi", "Guardrail & kunci hasil"]
+    labels: ["Membaca kalimat & skenario", "Menyiapkan rujukan penilaian", "AI menilai etika & diksi", "Guardrail & kunci hasil"],
+    notes: [
+      "Memetakan skenario latihan, target Kato, dan kalimat jawabanmu.",
+      "Menyiapkan rubrik Raso jo Pareso serta daftar kata kasar atau kurang pas.",
+      "Menilai ketepatan posisi tutur, kehalusan diksi, dan rekomendasi perbaikan.",
+      "Memvalidasi skor, petatah rujukan, dan balasan karakter lawan bicara."
+    ]
   },
   bedah: {
     title: "Membedah makna pituah",
     detail: "Mengurai kiasan dan menjaga makna tetap pada kurasi.",
-    labels: ["Membaca ungkapan adat", "Mencocokkan kurasi petatah", "AI mengurai makna", "Guardrail & respons sopan"]
+    labels: ["Membaca ungkapan adat", "Mencocokkan kurasi petatah", "AI mengurai makna", "Guardrail & respons sopan"],
+    notes: [
+      "Menormalisasi teks ungkapan atau pesan pituah yang kamu kirimkan.",
+      "Mencocokkan ungkapan dengan arsip petatah-petitih terkurasi KatoKito.",
+      "Mengurai arti harfiah, makna tersirat, nuansa, dan contoh respons sopan.",
+      "Mengunci hasil agar tetap setia pada rujukan adat tanpa mengarang makna."
+    ]
   }
 };
 
@@ -188,7 +207,7 @@ function withGloss(text: string, glossaries: Kosa[]): string {
     const entry = matches.find((item) => item.kata.toLowerCase() === value.toLowerCase());
     if (!entry) continue;
     output += escapeHtml(text.slice(cursor, index));
-    output += `<span class="gloss" title="${escapeHtml(`${entry.arti} — ${entry.catatan}`)}">${escapeHtml(value)}</span>`;
+    output += `<button type="button" class="gloss" data-gloss-kata="${escapeHtml(entry.kata)}" data-gloss-arti="${escapeHtml(entry.arti)}" data-gloss-catatan="${escapeHtml(entry.catatan || "")}" title="${escapeHtml(`${entry.arti}${entry.catatan ? ` — ${entry.catatan}` : ""}`)}">${escapeHtml(value)}</button>`;
     cursor = index + value.length;
   }
   return output + escapeHtml(text.slice(cursor));
@@ -215,12 +234,95 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   let turns = 0;
   let saved: SavedItem[] = [];
   let processOverlay: HTMLElement | null = null;
+  let processTickTimer: ReturnType<typeof setInterval> | undefined;
+  let processKeyHandler: ((event: KeyboardEvent) => void) | undefined;
+  let processDismissed = false;
+  let processState: { mode: ProcessMode; active: number; done: boolean; started: number; inspected: number | null } | null = null;
   let resultPage: HTMLElement | null = null;
   let resultOrigins: { element: HTMLElement; parent: Node; nextSibling: Node | null }[] = [];
   const appSection = optional<HTMLElement>("#app");
   const heroSection = optional<HTMLElement>("#top");
   if (appSection && heroSection) heroSection.after(appSection);
+
+  const syncProcessView = (elapsedMs?: number) => {
+    if (!processOverlay || !processState) return;
+    const { mode, active, done, started, inspected } = processState;
+    const process = PROCESS_STEPS[mode];
+    const current = Math.min(active, process.labels.length - 1);
+    const shown = inspected !== null && !done ? Math.min(inspected, process.labels.length - 1) : current;
+    const elapsedSec = ((elapsedMs ?? (Date.now() - started)) / 1000).toFixed(1);
+
+    // Smoothly creep progress while waiting on the AI step (active === 2)
+    let pct = done ? 100 : Math.min(94, Math.round(((active + 0.45) / process.labels.length) * 100));
+    if (!done && active === 2) {
+      const waitSec = Math.max(0, (Date.now() - started - 600) / 1000);
+      pct = Math.min(84, Math.round(61 + waitSec * 6));
+    }
+
+    const card = processOverlay.querySelector<HTMLElement>(".kk-process-card");
+    const icon = processOverlay.querySelector<HTMLElement>(".kk-process-icon");
+    const eyebrow = processOverlay.querySelector<HTMLElement>(".kk-process-eyebrow");
+    const count = processOverlay.querySelector<HTMLElement>(".kk-process-count");
+    const bar = processOverlay.querySelector<HTMLElement>(".kk-process-progress > span");
+    const currentBox = processOverlay.querySelector<HTMLElement>(".kk-process-current");
+    const currentTitle = processOverlay.querySelector<HTMLElement>(".kk-process-current > b");
+    const currentDesc = processOverlay.querySelector<HTMLElement>(".kk-process-current > p");
+    const footStatus = processOverlay.querySelector<HTMLElement>(".kk-process-status");
+    const hideBtn = processOverlay.querySelector<HTMLButtonElement>(".kk-process-hide");
+
+    card?.classList.toggle("is-done", done);
+    if (icon) {
+      icon.classList.toggle("is-done", done);
+      icon.innerHTML = done
+        ? `<span class="kk-process-check" aria-hidden="true">✓</span>`
+        : `<span class="kk-process-spinner" aria-hidden="true"></span>`;
+    }
+    if (eyebrow) eyebrow.textContent = done ? "Proses selesai" : "Dapur AI sedang bekerja";
+    if (count) count.textContent = done ? `${elapsedSec}s · Selesai` : `${active + 1}/${process.labels.length} · ${elapsedSec}s`;
+    if (bar) bar.style.width = `${pct}%`;
+
+    currentBox?.classList.toggle("is-done", done);
+    if (currentTitle) {
+      currentTitle.textContent = done
+        ? "Hasil siap ditampilkan"
+        : inspected !== null
+          ? `Tahap ${shown + 1}: ${process.labels[shown]}`
+          : process.labels[current];
+    }
+    if (currentDesc) {
+      currentDesc.textContent = done
+        ? "KatoKito menyajikan hasil setelah semua tahap selesai."
+        : process.notes[shown] || "Mamak sedang mengerjakan tahap ini...";
+    }
+    if (footStatus) {
+      footStatus.textContent = done
+        ? "Tahap selesai"
+        : inspected !== null
+          ? "Mode pratinjau tahap (klik lagi untuk ikuti aktif)"
+          : "Klik tahap untuk lihat detail";
+    }
+    if (hideBtn) hideBtn.hidden = done;
+
+    const items = processOverlay.querySelectorAll<HTMLLIElement>(".kk-process-list li");
+    items.forEach((li, index) => {
+      const complete = done || index < active;
+      const running = !done && index === active;
+      const isInspected = !done && inspected === index;
+      li.classList.toggle("is-done", complete);
+      li.classList.toggle("is-running", running);
+      li.classList.toggle("is-inspected", isInspected);
+      const badge = li.querySelector<HTMLElement>("i");
+      const tag = li.querySelector<HTMLElement>("small");
+      if (badge) badge.textContent = complete ? "✓" : String(index + 1);
+      if (tag) {
+        tag.textContent = running ? "berjalan" : complete ? "selesai" : "menunggu";
+        tag.hidden = !running && !complete && !isInspected;
+      }
+    });
+  };
+
   const renderProcess = (mode: ProcessMode, active: number, done = false, elapsed?: number) => {
+    if (processDismissed) return;
     const process = PROCESS_STEPS[mode];
     const fresh = !processOverlay;
     if (!processOverlay) {
@@ -229,53 +331,129 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       processOverlay.setAttribute("role", "dialog");
       processOverlay.setAttribute("aria-modal", "true");
       processOverlay.setAttribute("aria-labelledby", "kk-process-title");
+      processOverlay.innerHTML = `<section class="kk-process-card">
+        <header class="kk-process-head">
+          <span class="kk-process-icon"><span class="kk-process-spinner" aria-hidden="true"></span></span>
+          <div class="kk-process-intro">
+            <span class="kk-process-eyebrow">Dapur AI sedang bekerja</span>
+            <h2 id="kk-process-title">${process.title}</h2>
+            <p>${process.detail}</p>
+            <small>Mamak Digital · ${mode === "tanyo" ? "Generator" : mode === "latihan" ? "Evaluator" : "Penerjemah Adat"}</small>
+          </div>
+          <span class="kk-process-count">1/${process.labels.length} · 0.0s</span>
+        </header>
+        <div class="kk-process-progress"><span></span></div>
+        <div class="kk-process-current" aria-live="polite">
+          <b>${process.labels[0]}</b>
+          <p>${process.notes[0]}</p>
+        </div>
+        <ol class="kk-process-list">${process.labels.map((label, index) => `
+          <li>
+            <button type="button" class="kk-process-step" data-step-index="${index}">
+              <i>${index + 1}</i>
+              <span>${label}</span>
+              <small hidden></small>
+            </button>
+          </li>`).join("")}
+        </ol>
+        <footer class="kk-process-foot">
+          <span class="kk-process-status">Klik tahap untuk lihat detail</span>
+          <button type="button" class="kk-process-hide">Lanjutkan di latar</button>
+        </footer>
+      </section>`;
       document.body.append(processOverlay);
+
+      processOverlay.querySelectorAll<HTMLButtonElement>(".kk-process-step").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!processState || processState.done) return;
+          const idx = Number(btn.dataset.stepIndex ?? 0);
+          processState.inspected = processState.inspected === idx || idx === processState.active ? null : idx;
+          syncProcessView();
+        });
+      });
+
+      processOverlay.querySelector<HTMLButtonElement>(".kk-process-hide")?.addEventListener("click", () => {
+        processDismissed = true;
+        closeProcess();
+      });
+
+      processKeyHandler = (event: KeyboardEvent) => {
+        if (event.key === "Escape" && processOverlay) {
+          processDismissed = true;
+          closeProcess();
+        }
+      };
+      window.addEventListener("keydown", processKeyHandler);
+
+      if (processTickTimer) clearInterval(processTickTimer);
+      processTickTimer = setInterval(() => {
+        if (processState && !processState.done) syncProcessView();
+      }, 120);
     }
-    const current = Math.min(active, process.labels.length - 1);
-    const pct = done ? 100 : Math.min(96, Math.round(((active + 0.4) / process.labels.length) * 100));
-    processOverlay.innerHTML = `<section class="kk-process-card">
-      <header class="kk-process-head"><span class="kk-process-icon">${done ? "✓" : "◌"}</span><div class="kk-process-intro">
-        <span class="kk-process-eyebrow">${done ? "Proses selesai" : "Dapur AI sedang bekerja"}</span>
-        <h2 id="kk-process-title">${process.title}</h2><p>${process.detail}</p>
-        <small>Mamak Digital · ${mode === "tanyo" ? "Generator" : mode === "latihan" ? "Evaluator" : "Penerjemah Adat"}</small>
-      </div><span class="kk-process-count">${done ? `${((elapsed || 0) / 1000).toFixed(1)}s` : `${active + 1}/${process.labels.length}`}</span></header>
-      <div class="kk-process-progress"><span style="width:${pct}%"></span></div>
-      <div class="kk-process-current"><b>${done ? "Hasil siap ditampilkan" : process.labels[current]}</b>
-        <p>${done ? "KatoKito menyajikan hasil setelah semua tahap selesai." : "Mamak sedang mengerjakan tahap ini..."}</p>
-      </div><ol class="kk-process-list">${process.labels.map((label, index) => {
-        const complete = done || index < active;
-        const running = !done && index === active;
-        return `<li class="${running ? "is-running" : ""}"><i>${complete ? "✓" : index + 1}</i><span>${label}</span>${running ? "<small>berjalan</small>" : ""}</li>`;
-      }).join("")}</ol>
-      <footer class="kk-process-foot"><span>Kurasi budaya · validasi hasil</span><span>${done ? "Tahap selesai" : "Tahapan berjalan berurutan"}</span></footer>
-    </section>`;
-    if (fresh) requestAnimationFrame(() => processOverlay?.classList.add("is-show"));
-    else processOverlay.classList.add("is-show");
+
+    processState = {
+      mode,
+      active,
+      done,
+      started: processState?.started ?? Date.now(),
+      inspected: done ? null : processState?.inspected ?? null
+    };
+    syncProcessView(elapsed);
+
+    if (fresh) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => processOverlay?.classList.add("is-show"));
+      });
+    } else {
+      processOverlay.classList.add("is-show");
+    }
   };
+
   const closeProcess = () => {
+    if (processTickTimer) {
+      clearInterval(processTickTimer);
+      processTickTimer = undefined;
+    }
+    if (processKeyHandler) {
+      window.removeEventListener("keydown", processKeyHandler);
+      processKeyHandler = undefined;
+    }
+    processState = null;
     const el = processOverlay;
     if (!el) return;
     processOverlay = null;
     el.classList.remove("is-show");
     el.classList.add("is-hide");
-    const done = () => el.remove();
+    let removed = false;
+    const done = () => {
+      if (removed) return;
+      removed = true;
+      el.remove();
+    };
     el.addEventListener("transitionend", done, { once: true });
-    window.setTimeout(done, 320);
+    window.setTimeout(done, 340);
   };
+
   const withProcess = async <T,>(mode: ProcessMode, task: () => Promise<T>): Promise<T> => {
     const started = Date.now();
+    processDismissed = false;
+    processState = { mode, active: 0, done: false, started, inspected: null };
     renderProcess(mode, 0);
-    await delay(320);
-    renderProcess(mode, 1);
     await delay(280);
-    renderProcess(mode, 2);
+    if (!processDismissed) renderProcess(mode, 1);
+    await delay(260);
+    if (!processDismissed) renderProcess(mode, 2);
     try {
       const result = await task();
-      renderProcess(mode, 3);
-      await delay(240);
-      renderProcess(mode, 4, true, Date.now() - started);
-      await delay(520);
-      closeProcess();
+      if (!processDismissed) {
+        renderProcess(mode, 3);
+        await delay(220);
+      }
+      if (!processDismissed) {
+        renderProcess(mode, 4, true, Date.now() - started);
+        await delay(460);
+        closeProcess();
+      }
       return result;
     } catch (error) {
       closeProcess();
@@ -523,37 +701,198 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   const renderTanyo = (result: TanyoResult) => {
     const output = select<HTMLElement>("#tanyoResult");
     const vocabulary = result.kosakata_kunci || [];
+    const options = result.opsi_kalimat || [];
+    const katoNormalized = normalizeKatoName(result.target_kato);
+    const katoRule = KATO_NAN_AMPEK.find((k) => normalizeKatoName(k.name) === katoNormalized);
+    const katoMeta: Record<string, { icon: string; tone: string }> = {
+      "Kato Mandaki": { icon: "↗", tone: "Hormat ke yang lebih tua / dituakan" },
+      "Kato Mandata": { icon: "↔", tone: "Setara & menjaga tenggang rasa" },
+      "Kato Manurun": { icon: "↘", tone: "Lembut mengayomi ke yang lebih muda" },
+      "Kato Malereng": { icon: "〰", tone: "Kiasan halus & musyawarah" }
+    };
+    const meta = katoMeta[katoNormalized] || { icon: "◈", tone: katoRule?.kepada || "Etika tutur Minangkabau" };
     const saveLabel = (text: string) => isSaved(text) ? "Tersimpan ✓" : "Simpan ke Saku Adat";
     const saveAttrs = (text: string) => isSaved(text) ? ' class="is-done" disabled' : "";
-    output.innerHTML = `<div class="res-card">
-      <span class="badge">${escapeHtml(result.target_kato)}</span>
-      <p>${escapeHtml(result.alasan_kato)}</p>
-    </div>
-    ${result.opsi_kalimat.map((option) => `<div class="res-card">
-      <span class="badge">${escapeHtml(option.tipe)}</span>
-      <h4>${withGloss(option.teks_minang, vocabulary)}</h4>
-      <p>${escapeHtml(option.arti_indonesia)}</p>
-      <div class="act-row">
-        <button type="button" data-copy="${escapeHtml(option.teks_minang)}">Salin</button>
-        <button type="button" data-say="${escapeHtml(option.teks_minang)}">Dengarkan</button>
-        <button type="button" data-save="${escapeHtml(option.teks_minang)}" data-arti="${escapeHtml(option.arti_indonesia)}" data-kato="${escapeHtml(result.target_kato)}"${saveAttrs(option.teks_minang)}>${saveLabel(option.teks_minang)}</button>
-      </div>
-    </div>`).join("")}
-    ${result.do_dont ? `<div class="res-card"><span class="badge">Raso jo Pareso</span>
-      <p><b>Yang bisa dilakukan</b></p><ul>${result.do_dont.lakukan.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
-      <p><b>Hindari</b></p><ul>${result.do_dont.hindari.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
-    </div>` : ""}
-    <div class="res-card">
-      <span class="badge">Kosakata &amp; arti · klik untuk simpan</span>
-      <div class="act-row">${vocabulary.map((item) => `<button type="button" data-save="${escapeHtml(item.kata)}" data-arti="${escapeHtml(`${item.arti} — ${item.catatan}`)}" data-kato="${escapeHtml(result.target_kato)}"${isSaved(item.kata) ? ' class="is-done" disabled' : ""}>${escapeHtml(item.kata)} · ${escapeHtml(item.arti)}${isSaved(item.kata) ? " ✓" : ""}</button>`).join("")}</div>
-    </div>
-    <div class="res-card">
-      <span class="badge">Petatah kurasi</span>
-      <h4>${escapeHtml(result.petatah_petitih?.teks || "—")}</h4>
-      <p>${escapeHtml(result.petatah_petitih?.makna || "")}</p>
-      ${renderProvenance(result.sumber)}
-      ${result.rujukan?.length ? `<details><summary class="app-note">Lihat sumber</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
+    const primaryOption = options[0];
+
+    output.innerHTML = `<div class="kk-tanyo-wrap">
+      <section class="res-card kk-tanyo-hero" style="--stagger:0">
+        <div class="kk-tanyo-hero-top">
+          <div class="kk-tanyo-kato-pill">
+            <span class="kk-tanyo-kato-icon" aria-hidden="true">${meta.icon}</span>
+            <div>
+              <span class="kk-tanyo-eyebrow">Arah Tutur · Kato Nan Ampek</span>
+              <h3>${escapeHtml(result.target_kato)}</h3>
+            </div>
+          </div>
+          <div class="kk-tanyo-hero-tags">
+            <span class="kk-tanyo-tag">${escapeHtml(meta.tone)}</span>
+            ${result.sumber ? `<span class="kk-tanyo-tag is-source">${escapeHtml(result.sumber.includes("gemini") ? "Gemini + Kurasi" : "Kurasi Lokal")}</span>` : ""}
+          </div>
+        </div>
+        <p class="kk-tanyo-reason">${escapeHtml(result.alasan_kato)}</p>
+        <div class="kk-tanyo-hero-bar">
+          <div class="kk-tanyo-stats">
+            <span><b>${options.length}</b> Pilihan kalimat</span>
+            <span><b>${vocabulary.length}</b> Kosakata kunci</span>
+          </div>
+          ${primaryOption ? `<div class="kk-tanyo-quick">
+            <button type="button" class="kk-tanyo-quick-btn" data-copy="${escapeHtml(primaryOption.teks_minang)}">Salin opsi utama</button>
+            <button type="button" class="kk-tanyo-quick-btn is-audio" data-say="${escapeHtml(primaryOption.teks_minang)}">Dengarkan</button>
+          </div>` : ""}
+        </div>
+      </section>
+
+      <section class="kk-tanyo-section" style="--stagger:1">
+        <div class="kk-tanyo-toolbar">
+          <div class="kk-tanyo-tabs" role="tablist" aria-label="Filter pilihan kalimat">
+            <button type="button" class="is-active" data-tanyo-filter="all" role="tab" aria-selected="true">Semua (${options.length})</button>
+            ${options.map((opt, idx) => `<button type="button" data-tanyo-filter="${idx}" role="tab" aria-selected="false">${escapeHtml(opt.tipe)}</button>`).join("")}
+          </div>
+          <label class="kk-tanyo-toggle">
+            <input type="checkbox" id="tanyoToggleTrans" checked />
+            <span>Tampilkan arti</span>
+          </label>
+        </div>
+
+        <div class="kk-tanyo-options ${options.length === 1 ? "is-single" : ""}">
+          ${options.map((option, idx) => `<article class="res-card kk-option-card" data-option-index="${idx}">
+            <div class="kk-option-head">
+              <span class="badge">${escapeHtml(option.tipe)}</span>
+              <span class="kk-option-num">Opsi ${idx + 1}</span>
+            </div>
+            <h4 class="kk-option-minang">${withGloss(option.teks_minang, vocabulary)}</h4>
+            <div class="kk-gloss-pop" hidden></div>
+            <p class="kk-option-arti"><span>Arti Indonesia</span>${escapeHtml(option.arti_indonesia)}</p>
+            <div class="act-row">
+              <button type="button" data-copy="${escapeHtml(option.teks_minang)}">Salin</button>
+              <button type="button" data-say="${escapeHtml(option.teks_minang)}">Dengarkan</button>
+              <button type="button" data-save="${escapeHtml(option.teks_minang)}" data-arti="${escapeHtml(option.arti_indonesia)}" data-kato="${escapeHtml(result.target_kato)}"${saveAttrs(option.teks_minang)}>${saveLabel(option.teks_minang)}</button>
+              <button type="button" class="kk-practice-btn" data-practice-text="${escapeHtml(option.teks_minang)}">Latih kalimat ini →</button>
+            </div>
+          </article>`).join("")}
+        </div>
+        ${vocabulary.length ? `<p class="kk-tanyo-hint">Tip: Klik kata bergaris bawah emas pada kalimat di atas untuk melihat arti dan catatan penggunaannya.</p>` : ""}
+      </section>
+
+      ${result.do_dont ? `<section class="kk-tanyo-dodont" style="--stagger:2">
+        <div class="res-card kk-dodont-card is-do">
+          <div class="kk-dodont-head"><span class="kk-dodont-badge">✓</span><div><span class="badge">Raso jo Pareso</span><h5>Yang bisa dilakukan</h5></div></div>
+          <ul>${result.do_dont.lakukan.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+        </div>
+        <div class="res-card kk-dodont-card is-dont">
+          <div class="kk-dodont-head"><span class="kk-dodont-badge">✕</span><div><span class="badge">Jaga Adat</span><h5>Yang perlu dihindari</h5></div></div>
+          <ul>${result.do_dont.hindari.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+        </div>
+      </section>` : ""}
+
+      ${vocabulary.length ? `<section class="res-card kk-tanyo-vocab" style="--stagger:3">
+        <div class="kk-vocab-head">
+          <div>
+            <span class="badge">Kosakata Kunci</span>
+            <h5>Diksi penting dalam momen ini</h5>
+          </div>
+          <small>${vocabulary.length} kata</small>
+        </div>
+        <div class="kk-vocab-grid">
+          ${vocabulary.map((item) => `<div class="kk-vocab-item">
+            <div class="kk-vocab-top">
+              <strong>${escapeHtml(item.kata)}</strong>
+              <span>${escapeHtml(item.arti)}</span>
+            </div>
+            ${item.catatan ? `<p>${escapeHtml(item.catatan)}</p>` : ""}
+            <div class="kk-vocab-actions">
+              <button type="button" data-say="${escapeHtml(item.kata)}">Dengarkan</button>
+              <button type="button" data-save="${escapeHtml(item.kata)}" data-arti="${escapeHtml(`${item.arti}${item.catatan ? ` — ${item.catatan}` : ""}`)}" data-kato="${escapeHtml(result.target_kato)}" data-jenis="kosakata"${isSaved(item.kata) ? ' class="is-done" disabled' : ""}>${isSaved(item.kata) ? "Tersimpan ✓" : "+ Saku Adat"}</button>
+            </div>
+          </div>`).join("")}
+        </div>
+      </section>` : ""}
+
+      <section class="res-card kk-tanyo-petatah" style="--stagger:4">
+        <span class="badge">Petatah Kurasi</span>
+        <blockquote class="kk-petatah-quote">“${escapeHtml(result.petatah_petitih?.teks || "—")}”</blockquote>
+        <p class="kk-petatah-meaning">${escapeHtml(result.petatah_petitih?.makna || "")}</p>
+        ${result.petatah_petitih?.teks ? `<div class="act-row">
+          <button type="button" data-copy="${escapeHtml(result.petatah_petitih.teks)}">Salin petatah</button>
+          <button type="button" data-say="${escapeHtml(result.petatah_petitih.teks)}">Dengarkan</button>
+        </div>` : ""}
+        ${renderProvenance(result.sumber)}
+        ${result.rujukan?.length ? `<details class="kk-tanyo-sources"><summary class="app-note">Lihat sumber rujukan (${result.rujukan.length})</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
+      </section>
     </div>`;
+
+    // Interactive option filter tabs
+    output.querySelectorAll<HTMLButtonElement>("[data-tanyo-filter]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const filter = tab.dataset.tanyoFilter || "all";
+        output.querySelectorAll<HTMLButtonElement>("[data-tanyo-filter]").forEach((btn) => {
+          const active = btn === tab;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-selected", String(active));
+        });
+        const grid = output.querySelector<HTMLElement>(".kk-tanyo-options");
+        const cards = output.querySelectorAll<HTMLElement>(".kk-option-card");
+        cards.forEach((card) => {
+          const show = filter === "all" || card.dataset.optionIndex === filter;
+          card.hidden = !show;
+        });
+        grid?.classList.toggle("is-single", filter !== "all" || options.length === 1);
+      });
+    });
+
+    // Interactive translation toggle (for self-practice reading Minang first)
+    output.querySelector<HTMLInputElement>("#tanyoToggleTrans")?.addEventListener("change", (event) => {
+      const checked = (event.currentTarget as HTMLInputElement).checked;
+      output.querySelectorAll<HTMLElement>(".kk-option-arti").forEach((el) => {
+        el.classList.toggle("is-hidden", !checked);
+      });
+    });
+
+    // Interactive clickable gloss popover inside each option card
+    output.querySelectorAll<HTMLButtonElement>(".gloss").forEach((glossBtn) => {
+      glossBtn.addEventListener("click", () => {
+        const card = glossBtn.closest<HTMLElement>(".kk-option-card");
+        const pop = card?.querySelector<HTMLElement>(".kk-gloss-pop");
+        if (!card || !pop) return;
+        const kata = glossBtn.dataset.glossKata || "";
+        const arti = glossBtn.dataset.glossArti || "";
+        const catatan = glossBtn.dataset.glossCatatan || "";
+        const wasActive = glossBtn.classList.contains("is-active");
+        card.querySelectorAll(".gloss.is-active").forEach((el) => el.classList.remove("is-active"));
+        if (wasActive) {
+          pop.hidden = true;
+          return;
+        }
+        glossBtn.classList.add("is-active");
+        pop.innerHTML = `<div class="kk-gloss-pop-body">
+          <div><b>${escapeHtml(kata)}</b> · <span>${escapeHtml(arti)}</span>${catatan ? `<small>${escapeHtml(catatan)}</small>` : ""}</div>
+          <button type="button" class="kk-gloss-close" aria-label="Tutup detail kata">✕</button>
+        </div>`;
+        pop.hidden = false;
+        pop.querySelector<HTMLButtonElement>(".kk-gloss-close")?.addEventListener("click", () => {
+          pop.hidden = true;
+          glossBtn.classList.remove("is-active");
+        });
+      });
+    });
+
+    // Jump to Latihan tab with prefilled sentence
+    output.querySelectorAll<HTMLButtonElement>("[data-practice-text]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const phrase = btn.dataset.practiceText || "";
+        restoreResultPage();
+        openAppTab("latihan");
+        const input = optional<HTMLTextAreaElement>("#latihInput");
+        if (input && phrase) {
+          input.value = phrase;
+          input.focus();
+          setStatus("latihStatus", "Kalimat dari Tanyo Momen dimasukkan. Coba sesuaikan atau langsung kirim untuk dinilai.");
+          toast("Kalimat siap dilatih di tab Latihan.");
+        }
+      });
+    });
+
     revealResult(output, "tanyo");
   };
 
