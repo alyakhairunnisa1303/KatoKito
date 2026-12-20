@@ -537,6 +537,7 @@ body[data-feature="bedah"] {
 .hd nav {
   position: relative;
   align-items: center;
+  margin-left: auto;
 }
 .hd nav a[data-mode] {
   position: relative;

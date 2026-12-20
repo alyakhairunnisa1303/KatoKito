@@ -31,7 +31,6 @@ type BedahResult = {
   contoh_penggunaan?: string[];
   konteks_pengguna?: string;
 };
-type SavedItem = { id: string; teks: string; arti: string; kato: string; jenis: string };
 type SpeechResult = { results: ArrayLike<{ 0: { transcript: string } }> };
 type Recognition = {
   lang: string;
@@ -47,7 +46,6 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: new () => Recognition;
 };
 
-const SAKU_KEY = "katokito_saku_v1";
 const KATO_ORDER = ["Kato Mandaki", "Kato Mandata", "Kato Manurun", "Kato Malereang"];
 const KATO_RULES = [...KATO_NAN_AMPEK].sort(
   (a, b) => KATO_ORDER.indexOf(a.name) - KATO_ORDER.indexOf(b.name)
@@ -224,7 +222,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   if (roleplayLead) roleplayLead.textContent = "Pilih lawan bicara dan skenario, lalu balas lewat teks atau suara. Karakter merespons sebagai lawan bicara; koreksi dan alasan penilaian muncul di setiap giliran.";
   const appMeta = optional<HTMLElement>("#app .app-meta");
   if (appMeta && !optional("#privacyNote")) {
-    appMeta.insertAdjacentHTML("afterend", `<p class="app-note privacy-note" id="privacyNote">Jangan masukkan nama lengkap atau rahasia pribadi. Teks yang diproses Gemini dikirim ke layanan Gemini; audio pelafalan dijalankan oleh suara yang tersedia di perangkat. Saku Adat tetap tersimpan di browser ini.</p>`);
+    appMeta.insertAdjacentHTML("afterend", `<p class="app-note privacy-note" id="privacyNote">Jangan masukkan nama lengkap atau rahasia pribadi. Teks yang diproses Gemini dikirim ke layanan Gemini; audio pelafalan dijalankan oleh suara yang tersedia di perangkat.</p>`);
   }
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let speechTimer: ReturnType<typeof setTimeout> | undefined;
@@ -232,7 +230,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   let activeScenario: Scenario | null = null;
   let selectedTrainingKato: Scenario["targetKato"] | null = null;
   let turns = 0;
-  let saved: SavedItem[] = [];
   let processOverlay: HTMLElement | null = null;
   let processTickTimer: ReturnType<typeof setInterval> | undefined;
   let processKeyHandler: ((event: KeyboardEvent) => void) | undefined;
@@ -483,7 +480,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   };
   const skeleton = (n = 2) => `<div class="skeleton-stack" aria-hidden="true">${Array.from({ length: n }).map(() => '<div class="skeleton"></div>').join("")}</div>`;
   const inlineError = (message: string, retry: string) => `<div class="inline-error"><b>Gagal memuat</b><p>${escapeHtml(message)}</p><div class="act-row"><button type="button" class="btn ghost" data-retry="${retry}">Coba lagi</button></div></div>`;
-  const isSaved = (teks: string) => saved.some((item) => item.teks === teks);
   let lastLatihInput = "";
   const refreshRoleplayProgress = () => {
     const label = optional<HTMLElement>("#roleplayProgressLabel");
@@ -723,61 +719,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     event.preventDefault();
     openAppTab("tanyo");
   }, { signal });
-  let sakuFilter = "all";
-  let sakuQuery = "";
-  const updateSaku = () => {
-    select<HTMLElement>("#sakuCount").textContent = String(saved.length);
-    const q = sakuQuery.trim().toLowerCase();
-    const filtered = saved.map((item, index) => ({ item, index })).filter(({ item }) => {
-      const byFilter = sakuFilter === "all" ? true
-        : sakuFilter === "kalimat" || sakuFilter === "kosakata" ? item.jenis === sakuFilter
-        : normalizeKatoName(item.kato) === sakuFilter;
-      const hay = `${item.teks} ${item.arti} ${item.kato}`.toLowerCase();
-      return byFilter && (!q || hay.includes(q));
-    });
-    select<HTMLElement>("#sakuList").innerHTML = filtered.length
-      ? filtered.map(({ item, index }) => `<div class="saku-item">
-          <div class="saku-item-head"><span class="badge">${escapeHtml(item.kato)}</span><small class="saku-kind">${escapeHtml(item.jenis || "kalimat")}</small></div>
-          <b>${escapeHtml(item.teks)}</b>
-          <small>${escapeHtml(item.arti || "")}</small>
-          <div class="saku-item-actions">
-            <button type="button" class="ghost" data-copy="${escapeHtml(item.teks)}">Salin</button>
-            <button type="button" class="ghost" data-say="${escapeHtml(item.teks)}">Dengarkan</button>
-            <button type="button" data-del="${index}">Hapus</button>
-          </div>
-        </div>`).join("")
-      : (saved.length
-        ? '<p class="app-note">Tidak ada simpanan yang cocok dengan filter ini.</p>'
-        : '<div class="empty-state" id="sakuEmptyAction"><b>Saku Adat masih kosong</b>Simpan kalimat, kosakata, atau saran dari hasil Tanyo/Latihan/Bedah.</div><button type="button" class="btn" id="sakuGoTanyo">Mulai dari Tanyo Momen</button>');
-
-    const counts = Object.fromEntries(KATO_NAMES.map((name) => [name, 0])) as Record<string, number>;
-    saved.forEach((item) => {
-      const name = KATO_NAMES.find((kato) => normalizeKatoName(item.kato) === kato || item.kato.includes(kato.replace("Kato ", "")));
-      if (name) counts[name] += 1;
-    });
-    const max = Math.max(5, ...Object.values(counts));
-    select<HTMLElement>("#mastery").innerHTML = KATO_RULES.map((kato) => {
-      const count = counts[kato.name];
-      return `<div class="barline"><span>${escapeHtml(kato.name.replace("Kato ", ""))}</span>
-        <span class="track"><span class="fill" style="width:${Math.round(count / max * 100)}%"></span></span>
-        <span>${count}</span></div>`;
-    }).join("");
-  };
-  const save = (teks: string, arti: string, kato: string, jenis = "kalimat") => {
-    if (saved.some((item) => item.teks === teks && item.jenis === jenis)) {
-      toast("Sudah ada di Saku Adat.");
-      return;
-    }
-    const next = [{ id: `${Date.now()}-${Math.random()}`, teks, arti, kato: normalizeKatoName(kato), jenis }, ...saved].slice(0, 60);
-    try {
-      localStorage.setItem(SAKU_KEY, JSON.stringify(next));
-      saved = next;
-      updateSaku();
-      toast("Disimpan ke Saku Adat.");
-    } catch {
-      toast("Saku Adat tidak bisa disimpan di browser ini.");
-    }
-  };
   document.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
@@ -785,7 +726,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       restoreResultPage();
       return;
     }
-    const button = target.closest<HTMLButtonElement>("[data-copy], [data-say], [data-save]");
+    const button = target.closest<HTMLButtonElement>("[data-copy], [data-say]");
     if (!button) return;
     if (button.dataset.copy) void copy(button.dataset.copy, button);
     if (button.dataset.say) {
@@ -794,15 +735,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       button.textContent = "Diputar…";
       button.classList.add("is-done");
       setTimeout(() => { if (button.isConnected) { button.textContent = old || "Dengarkan"; button.classList.remove("is-done"); } }, 900);
-    }
-    if (button.dataset.save) {
-      const wasSaved = isSaved(button.dataset.save);
-      save(button.dataset.save, button.dataset.arti || "", button.dataset.kato || "Kato Mandaki", button.dataset.jenis || "kalimat");
-      if (!wasSaved || isSaved(button.dataset.save)) {
-        button.textContent = "Tersimpan ✓";
-        button.classList.add("is-done");
-        button.setAttribute("disabled", "true");
-      }
     }
   }, { signal });
 
@@ -819,8 +751,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       "Kato Malereng": { icon: "〰", tone: "Kiasan halus & musyawarah" }
     };
     const meta = katoMeta[katoNormalized] || { icon: "◈", tone: katoRule?.kepada || "Etika tutur Minangkabau" };
-    const saveLabel = (text: string) => isSaved(text) ? "Tersimpan ✓" : "Simpan ke Saku Adat";
-    const saveAttrs = (text: string) => isSaved(text) ? ' class="is-done" disabled' : "";
     const primaryOption = options[0];
 
     output.innerHTML = `<div class="kk-tanyo-wrap">
@@ -875,7 +805,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
             <div class="act-row">
               <button type="button" data-copy="${escapeHtml(option.teks_minang)}">Salin</button>
               <button type="button" data-say="${escapeHtml(option.teks_minang)}">Dengarkan</button>
-              <button type="button" data-save="${escapeHtml(option.teks_minang)}" data-arti="${escapeHtml(option.arti_indonesia)}" data-kato="${escapeHtml(result.target_kato)}"${saveAttrs(option.teks_minang)}>${saveLabel(option.teks_minang)}</button>
               <button type="button" class="kk-practice-btn" data-practice-text="${escapeHtml(option.teks_minang)}">Latih kalimat ini →</button>
             </div>
           </article>`).join("")}
@@ -911,7 +840,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
             ${item.catatan ? `<p>${escapeHtml(item.catatan)}</p>` : ""}
             <div class="kk-vocab-actions">
               <button type="button" data-say="${escapeHtml(item.kata)}">Dengarkan</button>
-              <button type="button" data-save="${escapeHtml(item.kata)}" data-arti="${escapeHtml(`${item.arti}${item.catatan ? ` — ${item.catatan}` : ""}`)}" data-kato="${escapeHtml(result.target_kato)}" data-jenis="kosakata"${isSaved(item.kata) ? ' class="is-done" disabled' : ""}>${isSaved(item.kata) ? "Tersimpan ✓" : "+ Saku Adat"}</button>
             </div>
           </div>`).join("")}
         </div>
@@ -1017,7 +945,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       ["Relevansi Filosofi", result.breakdown_skor.relevansi_filosofi]
     ] : [];
     const alt = result.saran_kalimat_minang || (result as Evaluation & { kalimat_alternatif?: string }).kalimat_alternatif || "";
-    const saveState = alt && isSaved(alt);
     const totalScore = result.skor_total ?? 0;
     const scoreTone = totalScore >= 80 ? "is-high" : totalScore >= 60 ? "is-mid" : "is-low";
     const scoreLabel = (value: number) =>
@@ -1085,7 +1012,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
           <button type="button" class="btn ghost" data-latih-action="contoh">Lihat contoh</button>
           <button type="button" data-copy="${escapeHtml(alt)}">Salin</button>
           <button type="button" data-say="${escapeHtml(alt)}">Dengarkan</button>
-          <button type="button" data-latih-action="simpan-saran" data-save-text="${escapeHtml(alt)}" data-save-arti="Saran kalimat dari evaluator" data-save-kato="${escapeHtml(result.target_kato)}"${saveState ? ' class="is-done" disabled' : ""}>${saveState ? "Tersimpan ✓" : "Simpan saran"}</button>
         </div>
         ${renderProvenance(result.sumber)}
         ${result.rujukan?.length ? `<details class="app-note kk-tanyo-sources"><summary>Lihat sumber rujukan (${result.rujukan.length})</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
@@ -1129,19 +1055,10 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       ${result.rujukan?.length ? `<details><summary class="app-note">Lihat sumber</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
       <div class="act-row">
         <button type="button" data-say="${escapeHtml(result.saran_respons)}">Dengarkan</button>
-        <button type="button" data-save="${escapeHtml(result.saran_respons)}" data-arti="${escapeHtml(result.makna_tersirat)}" data-kato="Kato Mandaki"${isSaved(result.saran_respons) ? ' class="is-done" disabled' : ""}>${isSaved(result.saran_respons) ? "Tersimpan ✓" : "Simpan ke Saku Adat"}</button>
       </div>
     </div>`;
     revealResult(output, "bedah");
   };
-
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(SAKU_KEY) || "[]");
-    if (Array.isArray(parsed)) saved = parsed as SavedItem[];
-  } catch {
-    toast("Data Saku Adat tidak bisa dibaca.");
-  }
-  updateSaku();
 
   const illustration = (background: string, content: string) =>
     `<svg viewBox="0 0 250 320"><rect width="250" height="320" fill="${background}"/><rect x="10" y="10" width="230" height="300" fill="none" stroke="#E8B53A" stroke-width="1.5" stroke-dasharray="2 6"/>${content}</svg>`;
@@ -1400,22 +1317,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       if (contoh) { select<HTMLTextAreaElement>("#latihInput").value = contoh; select<HTMLTextAreaElement>("#latihInput").focus(); setStatus("latihStatus", "Contoh jawaban dimasukkan. Kamu bisa sesuaikan lalu kirim."); }
       return;
     }
-    if (post === "simpan-saran") {
-      event.preventDefault();
-      const btn = t.closest<HTMLButtonElement>("[data-latih-action]");
-      if (!btn) return;
-      const text = btn.dataset.saveText || "";
-      const arti = btn.dataset.saveArti || "";
-      const kato = btn.dataset.saveKato || "Saran";
-      if (!text) return;
-      const already = isSaved(text);
-      if (!already) save(text, arti, kato, "kalimat");
-      btn.textContent = "Tersimpan";
-      btn.classList.add("is-done");
-      btn.setAttribute("disabled", "true");
-      if (already) toast("Saran sudah ada di Saku Adat.");
-      return;
-    }
   }, { signal });
 
   const tanyoForm = select<HTMLFormElement>("#tanyoForm");
@@ -1439,7 +1340,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
         konteksTambahan: optional<HTMLTextAreaElement>("#tanyoKonteks")?.value.trim()
       }));
       renderTanyo(result);
-      setStatus("tanyoStatus", "Selesai. Kamu bisa salin, dengarkan, atau simpan ke Saku Adat.");
+      setStatus("tanyoStatus", "Selesai. Kamu bisa salin atau dengarkan hasil kalimat.");
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Gagal memuat saran.";
       output.innerHTML = inlineError(msg, "tanyo");
@@ -1713,99 +1614,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     }
   }, { signal });
 
-  const drawer = select<HTMLElement>("#sakuDrawer");
-  const openSaku = () => drawer.classList.add("on");
-  const closeSaku = () => drawer.classList.remove("on");
-  optional<HTMLInputElement>("#sakuSearch")?.addEventListener("input", (e) => { sakuQuery = (e.target as HTMLInputElement).value; updateSaku(); }, { signal });
-  optional<HTMLSelectElement>("#sakuFilter")?.addEventListener("change", (e) => { sakuFilter = (e.target as HTMLSelectElement).value; updateSaku(); }, { signal });
-  drawer.addEventListener("click", (e) => {
-    const t = e.target;
-    if (!(t instanceof HTMLElement)) return;
-    if (t.closest("#sakuGoTanyo")) { closeSaku(); openAppTab("tanyo"); }
-  }, { signal });
-  const sakuPanel = drawer.querySelector<HTMLElement>(".panel");
-  if (sakuPanel && !sakuPanel.querySelector("#sakuDataTools")) {
-    sakuPanel.querySelector("#mastery")?.insertAdjacentHTML("beforebegin", `<div id="sakuDataTools" class="saku-data-tools" aria-label="Cadangkan Saku Adat">
-      <button type="button" id="exportSaku">Unduh cadangan</button>
-      <button type="button" id="importSaku">Pulihkan cadangan</button>
-      <input id="importSakuFile" type="file" accept="application/json,.json" hidden>
-      <small>Data tetap di perangkatmu. Impor akan menggabungkan simpanan dan melewati duplikat.</small>
-    </div>`);
-  }
-  select<HTMLButtonElement>("#exportSaku").addEventListener("click", () => {
-    const backup = { app: "KatoKito", schemaVersion: 1, exportedAt: new Date().toISOString(), items: saved };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `katokito-saku-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    toast("Cadangan Saku Adat berhasil diunduh.");
-  }, { signal });
-  const importButton = select<HTMLButtonElement>("#importSaku");
-  const importFile = select<HTMLInputElement>("#importSakuFile");
-  importButton.addEventListener("click", () => importFile.click(), { signal });
-  importFile.addEventListener("change", async () => {
-    const file = importFile.files?.[0];
-    importFile.value = "";
-    if (!file) return;
-    if (file.size > 1_000_000) {
-      toast("Berkas cadangan terlalu besar.");
-      return;
-    }
-    try {
-      const parsed: unknown = JSON.parse(await file.text());
-      const candidate = Array.isArray(parsed) ? parsed : isRecord(parsed) ? parsed.items : null;
-      if (!Array.isArray(candidate)) throw new Error("Format cadangan tidak dikenali.");
-      const imported = candidate.flatMap((item, index): SavedItem[] => {
-        if (!isRecord(item) || typeof item.teks !== "string" || !item.teks.trim() || item.teks.length > 1000) return [];
-        const arti = typeof item.arti === "string" ? item.arti.slice(0, 2000) : "";
-        const jenis = typeof item.jenis === "string" ? item.jenis.slice(0, 40) : "kalimat";
-        const kato = typeof item.kato === "string" ? normalizeKatoName(item.kato) : "Kato Mandaki";
-        return [{ id: typeof item.id === "string" ? item.id.slice(0, 100) : `import-${Date.now()}-${index}`, teks: item.teks.trim(), arti, kato, jenis }];
-      });
-      if (!imported.length) throw new Error("Tidak ada simpanan yang valid di berkas ini.");
-      const keys = new Set(saved.map((item) => `${item.jenis}\u0000${item.teks}`));
-      const merged = [...saved];
-      for (const item of imported) {
-        const key = `${item.jenis}\u0000${item.teks}`;
-        if (!keys.has(key) && merged.length < 60) {
-          merged.push(item);
-          keys.add(key);
-        }
-      }
-      localStorage.setItem(SAKU_KEY, JSON.stringify(merged));
-      const added = merged.length - saved.length;
-      saved = merged;
-      updateSaku();
-      toast(added ? `${added} simpanan berhasil dipulihkan.` : "Tidak ada simpanan baru; duplikat dilewati atau Saku sudah penuh.");
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "Cadangan tidak dapat dibaca.");
-    }
-  }, { signal });
-  select<HTMLButtonElement>("#openSaku").addEventListener("click", openSaku, { signal });
-  select<HTMLAnchorElement>("#navSaku").addEventListener("click", (event) => {
-    event.preventDefault();
-    openSaku();
-  }, { signal });
-  root.querySelectorAll<HTMLElement>("[data-close-saku]").forEach((element) => {
-    element.addEventListener("click", closeSaku, { signal });
-  });
-  select<HTMLElement>("#sakuList").addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const button = target.closest<HTMLButtonElement>("[data-del]");
-    if (!button) return;
-    const next = saved.filter((_, index) => index !== Number(button.dataset.del));
-    try {
-      localStorage.setItem(SAKU_KEY, JSON.stringify(next));
-      saved = next;
-      updateSaku();
-      toast("Dihapus dari Saku Adat.");
-    } catch {
-      toast("Saku Adat tidak bisa diperbarui di browser ini.");
-    }
-  }, { signal });
   root.querySelectorAll<HTMLAnchorElement>(".hd nav a[href='#top'], #go, .ft a[href='#top']").forEach((link) => {
     link.setAttribute("href", "#app");
   });
