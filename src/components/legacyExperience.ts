@@ -2,6 +2,14 @@ import { KATO_NAN_AMPEK, PETATAH_PETITIH, normalizeKatoName } from "@/data/knowl
 import { MINANG_DIALECT_REVIEW } from "@/data/dialects";
 import { SCENARIOS, type Scenario } from "@/data/scenarios";
 import type { Evaluation } from "@/app/api/evaluate/route";
+import {
+  MINANG_DIALECTS,
+  buildPronunciationGuide,
+  getSpeechParams,
+  toMinangSpeechText,
+  type AudioSpeed,
+  type MinangDialect
+} from "@/lib/minang-speech";
 
 type Kosa = { kata: string; arti: string; catatan: string };
 type TanyoResult = {
@@ -480,7 +488,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
   };
   const skeleton = (n = 2) => `<div class="skeleton-stack" aria-hidden="true">${Array.from({ length: n }).map(() => '<div class="skeleton"></div>').join("")}</div>`;
   const inlineError = (message: string, retry: string) => `<div class="inline-error"><b>Gagal memuat</b><p>${escapeHtml(message)}</p><div class="act-row"><button type="button" class="btn ghost" data-retry="${retry}">Coba lagi</button></div></div>`;
-  let lastLatihInput = "";
   const refreshRoleplayProgress = () => {
     const label = optional<HTMLElement>("#roleplayProgressLabel");
     const turn = optional<HTMLElement>("#roleplayTurn");
@@ -502,16 +509,66 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     const speechWindow = window as SpeechWindow;
     return speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
   };
+  const AUDIO_PREF_KEY = "katokito_audio_pref_v1";
+  let audioDialect: MinangDialect = "umum";
+  let audioSpeed: AudioSpeed = "normal";
+  let lastSpokenText = "";
+  try {
+    const rawPref = JSON.parse(localStorage.getItem(AUDIO_PREF_KEY) || "null") as { dialect?: string; speed?: string } | null;
+    if (rawPref?.dialect && rawPref.dialect in MINANG_DIALECTS) audioDialect = rawPref.dialect as MinangDialect;
+    if (rawPref?.speed === "pelan" || rawPref?.speed === "normal") audioSpeed = rawPref.speed;
+  } catch {
+    // ignore storage errors
+  }
+  const saveAudioPref = () => {
+    try {
+      localStorage.setItem(AUDIO_PREF_KEY, JSON.stringify({ dialect: audioDialect, speed: audioSpeed }));
+    } catch {
+      // ignore storage errors
+    }
+  };
+  const syncAudioDock = (previewText?: string) => {
+    if (previewText !== undefined) lastSpokenText = previewText;
+    const dock = resultPage?.querySelector<HTMLElement>("#kkAudioDock");
+    if (!dock) return;
+    dock.querySelectorAll<HTMLButtonElement>("[data-audio-speed]").forEach((btn) => {
+      const active = btn.dataset.audioSpeed === audioSpeed;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    const dialectSelect = dock.querySelector<HTMLSelectElement>("#kkDialectSelect");
+    if (dialectSelect) dialectSelect.value = audioDialect;
+
+    const guideBox = dock.querySelector<HTMLElement>("#kkPronounceGuide");
+    const guideSyllables = dock.querySelector<HTMLElement>("#kkPronounceSyllables");
+    const guideNote = dock.querySelector<HTMLElement>("#kkPronounceNote");
+    const replayBtn = dock.querySelector<HTMLButtonElement>("#kkPronounceReplay");
+    if (guideBox && guideSyllables && guideNote) {
+      if (!lastSpokenText) {
+        guideBox.hidden = true;
+      } else {
+        const guide = buildPronunciationGuide(lastSpokenText, audioDialect);
+        guideSyllables.textContent = guide.syllables;
+        guideNote.textContent = `${MINANG_DIALECTS[audioDialect].label}: ${guide.note}`;
+        if (replayBtn) replayBtn.dataset.say = lastSpokenText;
+        guideBox.hidden = false;
+      }
+    }
+  };
   const speak = (text: string) => {
+    lastSpokenText = text;
+    syncAudioDock(text);
     if (!("speechSynthesis" in window)) {
-      toast("Audio belum didukung browser ini.");
+      toast("Audio belum didukung browser ini, panduan lafal ditampilkan.");
       return;
     }
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const speechText = toMinangSpeechText(text, audioDialect, audioSpeed);
+    const { rate, pitch } = getSpeechParams(audioDialect, audioSpeed);
+    const utterance = new SpeechSynthesisUtterance(speechText);
     utterance.lang = "id-ID";
-    utterance.rate = 0.88;
-    utterance.pitch = 0.96;
+    utterance.rate = rate;
+    utterance.pitch = pitch;
     const voices = window.speechSynthesis.getVoices();
     utterance.voice = voices.find((voice) => voice.lang.toLowerCase() === "id-id")
       || voices.find((voice) => voice.lang.toLowerCase().startsWith("id-"))
@@ -559,11 +616,65 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     resultOrigins = movingElements.map((item) => ({ element: item, parent: item.parentNode || panes, nextSibling: item.nextSibling }));
     const title = mode === "tanyo" ? "Hasil Tanyo Momen" : mode === "latihan" ? "Hasil Latihan" : "Hasil Bedah Pituah";
     resultPage.dataset.mode = mode;
-    resultPage.innerHTML = `<div class="feature-result-inner"><button type="button" class="result-back" data-result-back>← Kembali ke input</button><p class="mk"><span>${escapeHtml(title)}</span></p><div class="feature-result-content" id="feature-result-content" aria-live="polite"></div></div>`;
+    const dialectOptions = Object.values(MINANG_DIALECTS)
+      .map((item) => `<option value="${item.id}">${escapeHtml(item.label)}</option>`)
+      .join("");
+    resultPage.innerHTML = `<div class="feature-result-inner">
+      <button type="button" class="result-back" data-result-back>← Kembali ke input</button>
+      <p class="mk"><span>${escapeHtml(title)}</span></p>
+      <section class="kk-audio-dock" id="kkAudioDock" aria-label="Pengaturan Audio dan Dialek Minang">
+        <div class="kk-audio-controls">
+          <div class="kk-audio-group">
+            <span>Kecepatan Audio</span>
+            <div class="kk-speed-pills" role="group" aria-label="Kecepatan suara">
+              <button type="button" data-audio-speed="normal" aria-pressed="${audioSpeed === "normal"}">Normal</button>
+              <button type="button" data-audio-speed="pelan" aria-pressed="${audioSpeed === "pelan"}">Pelan (Belajar)</button>
+            </div>
+          </div>
+          <label class="kk-audio-group">
+            <span>Dialek Pelafalan</span>
+            <select id="kkDialectSelect">${dialectOptions}</select>
+          </label>
+        </div>
+        <div class="kk-pronounce-guide" id="kkPronounceGuide" hidden>
+          <div class="kk-pronounce-text">
+            <small>Ejaan Pengucapan (per suku kata)</small>
+            <strong id="kkPronounceSyllables"></strong>
+            <span id="kkPronounceNote"></span>
+          </div>
+          <div class="kk-pronounce-actions">
+            <button type="button" id="kkPronounceReplay" data-say="">Putar ulang</button>
+            <button type="button" id="kkPronounceStop">Hentikan</button>
+          </div>
+        </div>
+      </section>
+      <div class="feature-result-content" id="feature-result-content" aria-live="polite"></div>
+    </div>`;
     resultPage.querySelector<HTMLButtonElement>("[data-result-back]")?.addEventListener("click", (event) => {
       event.stopPropagation();
       restoreResultPage();
     });
+    resultPage.querySelectorAll<HTMLButtonElement>("[data-audio-speed]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        audioSpeed = btn.dataset.audioSpeed === "pelan" ? "pelan" : "normal";
+        saveAudioPref();
+        syncAudioDock();
+        if (lastSpokenText) speak(lastSpokenText);
+      });
+    });
+    resultPage.querySelector<HTMLSelectElement>("#kkDialectSelect")?.addEventListener("change", (event) => {
+      const value = (event.currentTarget as HTMLSelectElement).value;
+      if (value in MINANG_DIALECTS) {
+        audioDialect = value as MinangDialect;
+        saveAudioPref();
+        syncAudioDock();
+        if (lastSpokenText) speak(lastSpokenText);
+      }
+    });
+    resultPage.querySelector<HTMLButtonElement>("#kkPronounceStop")?.addEventListener("click", () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+    syncAudioDock();
     resultPage.querySelector<HTMLElement>("#feature-result-content")?.append(...movingElements);
     resultPage.hidden = false;
     panes.hidden = true;
@@ -726,9 +837,13 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       restoreResultPage();
       return;
     }
-    const button = target.closest<HTMLButtonElement>("[data-copy], [data-say]");
+    const button = target.closest<HTMLButtonElement>("[data-copy], [data-say], [data-lafal]");
     if (!button) return;
     if (button.dataset.copy) void copy(button.dataset.copy, button);
+    if (button.dataset.lafal) {
+      syncAudioDock(button.dataset.lafal);
+      resultPage?.querySelector<HTMLElement>("#kkAudioDock")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
     if (button.dataset.say) {
       speak(button.dataset.say);
       const old = button.textContent;
@@ -805,6 +920,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
             <div class="act-row">
               <button type="button" data-copy="${escapeHtml(option.teks_minang)}">Salin</button>
               <button type="button" data-say="${escapeHtml(option.teks_minang)}">Dengarkan</button>
+              <button type="button" data-lafal="${escapeHtml(option.teks_minang)}">Ejaan lafal</button>
               <button type="button" class="kk-practice-btn" data-practice-text="${escapeHtml(option.teks_minang)}">Latih kalimat ini →</button>
             </div>
           </article>`).join("")}
@@ -946,7 +1062,7 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     ] : [];
     const alt = result.saran_kalimat_minang || (result as Evaluation & { kalimat_alternatif?: string }).kalimat_alternatif || "";
     const totalScore = result.skor_total ?? 0;
-    const scoreTone = totalScore >= 80 ? "is-high" : totalScore >= 60 ? "is-mid" : "is-low";
+    const scoreTone = (value: number) => value >= 75 ? "is-high" : value >= 45 ? "is-mid" : "is-low";
     const scoreLabel = (value: number) =>
       value >= 85 ? "Sangat Baik"
       : value >= 75 ? "Baik"
@@ -960,58 +1076,56 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
           <span class="badge">Teguran langsung · tanpa skor</span>
           <p>Kalimat ini mengandung makian atau ungkapan kasar yang ditujukan kepada lawan bicara.</p>
         </div>` : `<div class="kk-eval-score-grid">
-          <div class="ring ${scoreTone}" style="--v:${totalScore}"><span>${scoreLabel(totalScore)}</span></div>
+          <div class="ring ${scoreTone(totalScore)}" style="--v:${totalScore}"><span>${scoreLabel(totalScore)}</span></div>
           <div class="kk-eval-summary">
             <div class="kk-eval-badges">
               <span class="badge">${escapeHtml(result.status_etika || "Hasil evaluasi")}</span>
               <span class="kk-tanyo-tag">Target: ${escapeHtml(result.target_kato)}</span>
               ${result.sumber ? `<span class="kk-tanyo-tag is-source">${escapeHtml(result.sumber.includes("gemini") ? "Gemini + Kurasi" : "Kurasi Lokal")}</span>` : ""}
             </div>
-            <div class="bars kk-eval-bars">${metrics.map(([label, score]) => `<div class="barline">
+            <div class="bars kk-eval-bars">${metrics.map(([label, score]) => `<div class="barline ${scoreTone(score)}">
               <span>${label}</span><span class="track"><span class="fill" style="width:${score}%"></span></span><span class="kk-bar-qual">${scoreLabel(score)}</span>
             </div>`).join("")}</div>
           </div>
         </div>
         <p class="app-note score-explainer">Penilaian ini adalah panduan latihan dari aturan aplikasi, bukan penilaian adat yang baku. Perhatikan alasan dan koreksinya; hasil dapat berbeda menurut ragam dan konteks.</p>`}
         ${result.pelajaran_tutur ? `<div class="kk-eval-lesson"><span class="badge">Teguran &amp; pelajaran tutur</span><p>${escapeHtml(result.pelajaran_tutur)}</p></div>` : ""}
+
+        <div class="kk-eval-diff">
+          <div class="kk-eval-diff-head">
+            <div>
+              <span class="badge">Pareso Kata · Diff Checker</span>
+              <h5>${result.diff_checker.length ? `${result.diff_checker.length} koreksi diksi ditemukan` : "Tidak ada kata yang perlu dikoreksi"}</h5>
+            </div>
+            <div class="kk-tanyo-tabs" role="tablist" aria-label="Mode tampilan koreksi">
+              <button type="button" class="is-active" data-diff-mode="highlight" role="tab" aria-selected="true">Sorotan</button>
+              <button type="button" data-diff-mode="compare" role="tab" aria-selected="false">Bandingkan</button>
+              <button type="button" data-diff-mode="original" role="tab" aria-selected="false">Asli</button>
+            </div>
+          </div>
+          <div class="diff kk-diff-panel" data-diff-panel="highlight">${highlighted}</div>
+          <div class="kk-diff-compare" data-diff-panel="compare" hidden>
+            <div class="kk-diff-col"><span>Kalimat kamu</span><p>${escapeHtml(text)}</p></div>
+            <div class="kk-diff-col is-better"><span>Saran lebih halus</span><p>${escapeHtml(alt || text)}</p></div>
+          </div>
+          <div class="diff kk-diff-panel" data-diff-panel="original" hidden>${escapeHtml(text)}</div>
+          ${result.diff_checker.length ? `<div class="kk-diff-list">
+            ${result.diff_checker.map((item) => `<div class="kk-diff-item">
+              <div class="kk-diff-pair"><del>${escapeHtml(item.kata_salah)}</del><span aria-hidden="true">→</span><ins>${escapeHtml(item.saran_benar)}</ins></div>
+              <p>${escapeHtml(item.alasan)}</p>
+            </div>`).join("")}
+          </div>` : `<p class="kk-eval-clean">✓ Pilihan kata pada kalimatmu sudah selaras dengan ${escapeHtml(result.target_kato)}.</p>`}
+        </div>
       </section>
 
-      <section class="res-card kk-eval-diff" style="--stagger:1">
-        <div class="kk-eval-diff-head">
-          <div>
-            <span class="badge">Pareso Kata · Diff Checker</span>
-            <h5>${result.diff_checker.length ? `${result.diff_checker.length} koreksi diksi ditemukan` : "Tidak ada kata yang perlu dikoreksi"}</h5>
-          </div>
-          <div class="kk-tanyo-tabs" role="tablist" aria-label="Mode tampilan koreksi">
-            <button type="button" class="is-active" data-diff-mode="highlight" role="tab" aria-selected="true">Sorotan</button>
-            <button type="button" data-diff-mode="compare" role="tab" aria-selected="false">Bandingkan</button>
-            <button type="button" data-diff-mode="original" role="tab" aria-selected="false">Asli</button>
-          </div>
-        </div>
-        <div class="diff kk-diff-panel" data-diff-panel="highlight">${highlighted}</div>
-        <div class="kk-diff-compare" data-diff-panel="compare" hidden>
-          <div class="kk-diff-col"><span>Kalimat kamu</span><p>${escapeHtml(text)}</p></div>
-          <div class="kk-diff-col is-better"><span>Saran lebih halus</span><p>${escapeHtml(alt || text)}</p></div>
-        </div>
-        <div class="diff kk-diff-panel" data-diff-panel="original" hidden>${escapeHtml(text)}</div>
-        ${result.diff_checker.length ? `<div class="kk-diff-list">
-          ${result.diff_checker.map((item) => `<div class="kk-diff-item">
-            <div class="kk-diff-pair"><del>${escapeHtml(item.kata_salah)}</del><span aria-hidden="true">→</span><ins>${escapeHtml(item.saran_benar)}</ins></div>
-            <p>${escapeHtml(item.alasan)}</p>
-          </div>`).join("")}
-        </div>` : `<p class="kk-eval-clean">✓ Pilihan kata pada kalimatmu sudah selaras dengan ${escapeHtml(result.target_kato)}.</p>`}
-      </section>
-
-      <section class="res-card kk-eval-alt" style="--stagger:2">
+      <section class="res-card kk-eval-alt" style="--stagger:1">
         <span class="badge">Rekomendasi Penyampaian</span>
         <h4 class="kk-eval-alt-text">${escapeHtml(alt)}</h4>
         ${result.catatan ? `<p class="app-note">${escapeHtml(result.catatan)}</p>` : ""}
         <div class="act-row">
-          <button type="button" class="btn" data-latih-action="perbaiki">Coba perbaiki</button>
-          <button type="button" class="btn ghost" data-latih-action="pakai-saran" data-saran="${escapeHtml(alt)}">Pakai saran ini</button>
-          <button type="button" class="btn ghost" data-latih-action="contoh">Lihat contoh</button>
           <button type="button" data-copy="${escapeHtml(alt)}">Salin</button>
           <button type="button" data-say="${escapeHtml(alt)}">Dengarkan</button>
+          <button type="button" data-lafal="${escapeHtml(alt)}">Ejaan lafal</button>
         </div>
         ${renderProvenance(result.sumber)}
         ${result.rujukan?.length ? `<details class="app-note kk-tanyo-sources"><summary>Lihat sumber rujukan (${result.rujukan.length})</summary><ul>${renderRujukan(result.rujukan)}</ul></details>` : ""}
@@ -1289,34 +1403,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
       void sendPractice(quick);
       return;
     }
-
-    const post = t.closest<HTMLButtonElement>("[data-latih-action]")?.dataset.latihAction;
-    if (post === "perbaiki") {
-      event.preventDefault();
-      restoreResultPage();
-      if (lastLatihInput) select<HTMLTextAreaElement>("#latihInput").value = lastLatihInput;
-      select<HTMLTextAreaElement>("#latihInput").focus();
-      setStatus("latihStatus", "Perbaiki jawabanmu lalu kirim lagi.");
-      return;
-    }
-    if (post === "pakai-saran") {
-      event.preventDefault();
-      const saran = t.closest<HTMLButtonElement>("[data-latih-action]")?.dataset.saran || "";
-      restoreResultPage();
-      if (saran) {
-        select<HTMLTextAreaElement>("#latihInput").value = saran;
-        select<HTMLTextAreaElement>("#latihInput").focus();
-        setStatus("latihStatus", "Saran kalimat dimasukkan. Kamu bisa sesuaikan lalu kirim.");
-      }
-      return;
-    }
-    if (post === "contoh") {
-      event.preventDefault();
-      restoreResultPage();
-      const contoh = activeScenario?.suggestedResponses?.[0] || "";
-      if (contoh) { select<HTMLTextAreaElement>("#latihInput").value = contoh; select<HTMLTextAreaElement>("#latihInput").focus(); setStatus("latihStatus", "Contoh jawaban dimasukkan. Kamu bisa sesuaikan lalu kirim."); }
-      return;
-    }
   }, { signal });
 
   const tanyoForm = select<HTMLFormElement>("#tanyoForm");
@@ -1493,7 +1579,6 @@ export function attachLegacyExperience(root: HTMLElement): () => void {
     }
     const scenario = activeScenario;
     turns += 1;
-    lastLatihInput = text;
     trainingText = text;
     input.value = "";
     const btn = select<HTMLButtonElement>("#latihKirim");
